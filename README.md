@@ -140,6 +140,12 @@ The helpers publish device readings in native units (default 0–100). Set `tilt
 
 [Home Assistant MQTT Cover](https://www.home-assistant.io/integrations/cover.mqtt/) uses `valueTemplate` for state, `positionTemplate` and `setPositionTemplate` for lift, and `tiltStatusTemplate` and `tiltCommandTemplate` for tilt. Home Assistant evaluates these templates. Feedback helpers send plain values, so use a separate publisher if a feedback template expects JSON objects. Open, close, and stop use fixed payloads.
 
+### Home Assistant restarts and metadata changes
+
+By default the manager subscribes to `hass/status`. When Home Assistant publishes `online` there, every registered entity re-publishes its discovery config. Messages containing `offline` and any other payload are ignored. Pass a different topic as the third `HaDiscoverableMqttSettings` argument (for example `'homeassistant/status'`), or `null` to disable the subscription and the republishing entirely.
+
+Changing an entity's non-topic metadata after registration (for example `entity.entity.icon`) does not publish anything by itself. Call `await entity.writeConfig()` to republish the discovery config. The config topic does not change.
+
 ### TODO
 
 Quite a lot! While I implemented all features from the original library, there is still a lot to do here.
