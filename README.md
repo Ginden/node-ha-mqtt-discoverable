@@ -22,11 +22,13 @@ Automatically generated using [typedoc](https://typedoc.org/) are available thro
 
 `Discoverable` _de facto_ extends built-in `EventEmitter` class (using some indirection).
 
-All subclasses of `Subscriber` (entities that can be updated from Home Assistant) emit the following events:
+Command listeners on a `Subscriber` receive `(payload, sensor, topic, details)`. The second argument is the sensor instance. The original MQTT bytes are available as `details.raw`.
 
-- `command.json` - emitted when a command is received from Home Assistant. The payload is the parsed JSON object.
-- `command.string` - emitted when a command is received from Home Assistant. The payload is the raw string.
-- `command.raw` - emitted when a command is received from Home Assistant, but the payload cannot be parsed. The payload is raw Buffer.
+- `command.string` receives the UTF-8 string whenever `isBuffer` is false, including for JSON messages.
+- `command.json` receives the parsed value when `isBuffer` is false, `parseJson` is true and parsing succeeds. `withCommand(listener)` subscribes to this event only.
+- `command.raw` receives a `Buffer` when JSON parsing fails or `isBuffer` is true. Buffer mode skips both other events.
+
+JSON parsing accepts objects, arrays, strings, numbers, booleans and `null`. The library does not validate the result against the expected command type. Check payloads before applying commands, especially when using custom templates.
 
 All subclasses of `Discoverable` emit the following events:
 
@@ -163,41 +165,24 @@ Simple example:
 ```typescript
 import { connect } from 'mqtt';
 import {
-  DeviceInfo,
-  HaDiscoverableGlobalSettings,
+  HaDiscoverableManager,
+  Number as MqttNumber,
   NumberInfo,
-  Number,
 } from '@ginden/ha-mqtt-discoverable';
 
-// Connect to the MQTT broker
-const client = await connect(`mqtt://localhost:1883`);
+const manager = new HaDiscoverableManager(connect('mqtt://localhost:1883'));
+const counter = new MqttNumber(
+  NumberInfo.create({ name: 'Counter', uniqueId: 'counter', min: 0, max: 100 }),
+  manager,
+);
 
-const settings = HaDiscoverableGlobalSettings.fromProperties({
-  client,
+counter.withCommand(async (payload, sensor) => {
+  if (typeof payload !== 'number') return;
+  if (payload < sensor.entity.min || payload > sensor.entity.max) return;
+  await sensor.setValue(payload);
 });
 
-const numberInfo = NumberInfo.create({
-  device: DeviceInfo.create({
-    name: 'Fake device',
-    identifiers: ['fake-device'],
-  }),
-  name: 'Counter',
-  min: 0,
-  max: 100,
-});
-
-let i = 0;
-
-const numberSensor = new Number(numberInfo, settings).on('command.json', (payload: number) => {
-  i = payload;
-  console.log('Command received:', payload);
-});
-
-await numberSensor.setValue(i);
-
-await setInterval(() => {
-  i = (i + 1) % numberInfo.max;
-}, 1000);
+await counter.setValue(0);
 ```
 
 - [Blinkstick example](./examples/blinkstick/index.mjs) using [my other library](https://github.com/Ginden/blinkstick-node-v2)

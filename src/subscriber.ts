@@ -6,7 +6,7 @@ import { JsonValue } from 'type-fest';
 
 export interface SubscriberEvents<CommandOptions, Sensor, EI extends EntityInfo>
   extends DiscoverableEvents {
-  // If parseJson is true, this will be emitted with the parsed JSON payload
+  // JSON.parse succeeds in text mode. CommandOptions describes the expected shape only.
   'command.json': [
     json: CommandOptions,
     sensor: Sensor,
@@ -15,7 +15,7 @@ export interface SubscriberEvents<CommandOptions, Sensor, EI extends EntityInfo>
   ];
   // If isBuffer is false, this will be emitted with the string payload
   'command.string': [str: string, sensor: Sensor, topic: string, details: MessageDetails<EI>];
-  // This will be emitted if the payload is not valid JSON or (isBuffer && !parseJson)
+  // This will be emitted if the payload is not valid JSON or isBuffer is true
   'command.raw': [raw: Buffer, sensor: Sensor, topic: string, details: MessageDetails<EI>];
 }
 

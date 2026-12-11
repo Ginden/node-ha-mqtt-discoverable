@@ -61,10 +61,11 @@ export abstract class TopicEntity<E extends EntityInfo> extends Discoverable<E> 
 }
 
 /** Shared command routing for platforms with multiple MQTT command topics. @internal */
-export abstract class TopicSubscriber<E extends EntityInfo, Command = string> extends Subscriber<
-  E,
-  Command
-> {
+export abstract class TopicSubscriber<
+  E extends EntityInfo,
+  Command = string,
+  Sensor extends Discoverable<E> = Discoverable<E>,
+> extends Subscriber<E, Command, Sensor> {
   parseJson = false;
 
   public get commandTopic(): string {

@@ -1,3 +1,4 @@
+import type { JsonValue } from 'type-fest';
 import { assert } from 'tsafe';
 import { Subscriber } from '../../subscriber';
 import { CameraInfo } from './camera-info';
@@ -5,7 +6,7 @@ import { CameraInfo } from './camera-info';
 /**
  * Implements an MQTT camera for Home Assistant discovery
  */
-export class Camera extends Subscriber<CameraInfo> {
+export class Camera extends Subscriber<CameraInfo, JsonValue, Camera> {
   parseJson = false;
   isBuffer = true;
   /**

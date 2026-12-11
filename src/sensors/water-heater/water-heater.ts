@@ -2,7 +2,7 @@ import { TopicSubscriber } from '../topic-entity';
 import { WaterHeaterInfo } from './water-heater-info';
 
 /** Home Assistant MQTT water heater entity. */
-export class WaterHeater extends TopicSubscriber<WaterHeaterInfo> {
+export class WaterHeater extends TopicSubscriber<WaterHeaterInfo, string, WaterHeater> {
   protected get topicDefaults() {
     return {
       mode_command_topic: 'mode/command',

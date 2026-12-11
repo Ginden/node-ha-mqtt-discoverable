@@ -14,7 +14,11 @@ export type AlarmState =
   | 'triggered';
 
 /** Home Assistant MQTT alarm control panel entity. */
-export class AlarmControlPanel extends TopicSubscriber<AlarmControlPanelInfo> {
+export class AlarmControlPanel extends TopicSubscriber<
+  AlarmControlPanelInfo,
+  string,
+  AlarmControlPanel
+> {
   updateState(value: AlarmState) {
     return this.publishState('state_topic', value);
   }

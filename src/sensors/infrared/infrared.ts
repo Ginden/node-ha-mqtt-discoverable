@@ -13,7 +13,11 @@ export interface InfraredCommand extends InfraredSignal {
 }
 
 /** Receives Home Assistant's requests to transmit infrared signals. */
-export class InfraredEmitter extends TopicSubscriber<InfraredEmitterInfo, InfraredCommand> {
+export class InfraredEmitter extends TopicSubscriber<
+  InfraredEmitterInfo,
+  InfraredCommand,
+  InfraredEmitter
+> {
   parseJson = true;
 
   protected get topicDefaults() {

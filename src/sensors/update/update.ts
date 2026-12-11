@@ -13,7 +13,7 @@ export interface UpdateState {
 }
 
 /** Home Assistant MQTT update entity. */
-export class Update extends TopicSubscriber<UpdateInfo> {
+export class Update extends TopicSubscriber<UpdateInfo, string, Update> {
   updateState(value: string | UpdateState) {
     return this.publishState(
       'state_topic',

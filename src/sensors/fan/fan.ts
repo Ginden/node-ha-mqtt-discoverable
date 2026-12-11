@@ -3,7 +3,7 @@ import { Subscriber } from '../../subscriber';
 import { FanDirection, FanInfo } from './fan-info';
 
 /** Implements an MQTT fan for Home Assistant discovery. */
-export class Fan extends Subscriber<FanInfo, string | number> {
+export class Fan extends Subscriber<FanInfo, string | number, Fan> {
   parseJson = false;
 
   /** Set the fan to its running state. */

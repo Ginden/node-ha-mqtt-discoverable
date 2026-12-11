@@ -2,7 +2,7 @@ import { TopicSubscriber } from '../topic-entity';
 import { SirenInfo } from './siren-info';
 
 /** Home Assistant MQTT siren entity. */
-export class Siren extends TopicSubscriber<SirenInfo> {
+export class Siren extends TopicSubscriber<SirenInfo, string, Siren> {
   updateState(on: boolean) {
     return this.publishState(
       'state_topic',

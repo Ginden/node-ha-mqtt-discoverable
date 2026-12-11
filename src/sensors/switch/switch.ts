@@ -7,7 +7,7 @@ import { SwitchInfo } from './switch-info';
  * Implements an MQTT switch for Home Assistant discovery
  */
 export class Switch
-  extends Subscriber<SwitchInfo, 'ON' | 'OFF'>
+  extends Subscriber<SwitchInfo, 'ON' | 'OFF', Switch>
   implements Pick<BinarySensor, Exclude<keyof BinarySensor, 'entity' | keyof Subscriber<never>>>
 {
   constructor(entity: SwitchInfo, settings: HaDiscoverableManager) {

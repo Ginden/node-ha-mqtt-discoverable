@@ -1,3 +1,4 @@
+import type { JsonValue } from 'type-fest';
 import { Subscriber } from '../../subscriber';
 import { DateInfo } from './date-info';
 import { HaDiscoverableManager } from '../../settings';
@@ -7,7 +8,7 @@ const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 /**
  * Implements an MQTT date for Home Assistant discovery
  */
-export class MqttDate extends Subscriber<DateInfo> {
+export class MqttDate extends Subscriber<DateInfo, JsonValue, MqttDate> {
   constructor(entityInfo: DateInfo, settings: HaDiscoverableManager) {
     super(entityInfo, settings);
     this.parseJson = false;

@@ -4,7 +4,7 @@ import { ValveInfo } from './valve-info';
 export type ValveState = 'open' | 'closed' | 'opening' | 'closing';
 
 /** Home Assistant MQTT valve entity. */
-export class Valve extends TopicSubscriber<ValveInfo> {
+export class Valve extends TopicSubscriber<ValveInfo, string, Valve> {
   updateState(state: ValveState) {
     if (this.entity.reportsPosition && (state === 'open' || state === 'closed')) {
       return this.setPosition(

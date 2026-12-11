@@ -10,7 +10,7 @@ export interface VacuumState {
 }
 
 /** Home Assistant MQTT vacuum entity. */
-export class Vacuum extends TopicSubscriber<VacuumInfo> {
+export class Vacuum extends TopicSubscriber<VacuumInfo, string, Vacuum> {
   protected get commandTopicKeys() {
     return [
       'command_topic',

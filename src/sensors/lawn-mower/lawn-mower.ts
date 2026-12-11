@@ -4,7 +4,7 @@ import { LawnMowerInfo } from './lawn-mower-info';
 export type LawnMowerActivity = 'mowing' | 'docked' | 'paused' | 'returning' | 'error';
 
 /** Home Assistant MQTT lawn mower entity. */
-export class LawnMower extends TopicSubscriber<LawnMowerInfo> {
+export class LawnMower extends TopicSubscriber<LawnMowerInfo, string, LawnMower> {
   protected get topicDefaults() {
     return {
       activity_state_topic: '',

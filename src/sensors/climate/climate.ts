@@ -2,7 +2,7 @@ import { TopicSubscriber } from '../topic-entity';
 import { ClimateInfo } from './climate-info';
 
 /** Home Assistant MQTT climate entity. */
-export class Climate extends TopicSubscriber<ClimateInfo> {
+export class Climate extends TopicSubscriber<ClimateInfo, string, Climate> {
   protected get topicDefaults() {
     return {
       mode_command_topic: 'mode/command',

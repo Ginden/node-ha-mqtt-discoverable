@@ -1,3 +1,4 @@
+import type { JsonValue } from 'type-fest';
 import { assert } from 'tsafe';
 import { TopicSubscriber } from '../topic-entity';
 import { CoverInfo, CoverStateEnum } from './cover-info';
@@ -5,7 +6,7 @@ import { CoverInfo, CoverStateEnum } from './cover-info';
 /**
  * Implements an MQTT cover for Home Assistant discovery
  */
-export class Cover extends TopicSubscriber<CoverInfo, unknown> {
+export class Cover extends TopicSubscriber<CoverInfo, JsonValue, Cover> {
   parseJson = true;
 
   protected get commandTopicKeys() {

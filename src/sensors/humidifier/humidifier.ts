@@ -2,7 +2,7 @@ import { TopicSubscriber } from '../topic-entity';
 import { HumidifierInfo } from './humidifier-info';
 
 /** Home Assistant MQTT humidifier entity. */
-export class Humidifier extends TopicSubscriber<HumidifierInfo> {
+export class Humidifier extends TopicSubscriber<HumidifierInfo, string, Humidifier> {
   protected get topicDefaults() {
     return {
       command_topic: 'command',

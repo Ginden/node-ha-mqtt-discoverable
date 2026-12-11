@@ -11,7 +11,7 @@ export type LockState =
   | 'opening';
 
 /** Home Assistant MQTT lock entity. */
-export class Lock extends TopicSubscriber<LockInfo> {
+export class Lock extends TopicSubscriber<LockInfo, string, Lock> {
   updateState(state: LockState) {
     const payloads = {
       locked: this.entity.stateLocked ?? 'LOCKED',
