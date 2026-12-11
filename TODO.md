@@ -24,9 +24,9 @@ The formerly missing entity types below are now implemented. As Home Assistant c
 - [x] [Water heater](https://www.home-assistant.io/integrations/water_heater.mqtt/)
 - [x] [Firmware update](https://www.home-assistant.io/integrations/update.mqtt/)
 
-## Missing types
+## Subscriber callbacks
 
-Some subscribers still infer `unknown` for `command.json` and `withCommand()`. Review payload types against what each entity actually parses. Plain text and raw commands have separate events.
+- [x] Infer concrete sensors in built-in command callbacks and use `JsonValue` for otherwise unknown parsed payloads. Callers still need to validate incoming commands.
 
 ## Save bandwidth
 
