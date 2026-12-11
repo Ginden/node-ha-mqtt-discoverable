@@ -91,10 +91,12 @@ export abstract class TopicSubscriber<E extends EntityInfo, Command = string> ex
   }
 
   async subscribe() {
+    const generation = this.eventGeneration;
     const config = this.generateConfig();
     const topics = new Set(this.commandTopicKeys.map((key) => config[key]));
     for (const topic of topics) {
       if (typeof topic === 'string') {
+        if (!this.registered || generation !== this.eventGeneration) return;
         this.settings.addCommandCallback(topic, this);
         await this.mqtt.subscribeAsync(topic, { qos: 1 });
       }

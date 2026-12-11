@@ -59,8 +59,10 @@ export class Fan extends Subscriber<FanInfo, string | number> {
   }
 
   async subscribe() {
+    const generation = this.eventGeneration;
     await super.subscribe();
     for (const topic of this.auxiliaryCommandTopics()) {
+      if (!this.registered || generation !== this.eventGeneration) return;
       this.settings.addCommandCallback(topic, this);
       await this.mqtt.subscribeAsync(topic, { qos: 1 });
     }

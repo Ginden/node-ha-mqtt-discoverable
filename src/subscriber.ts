@@ -43,6 +43,7 @@ export abstract class Subscriber<
   }
 
   public async subscribe() {
+    if (!this.registered) return;
     this.settings.addCommandCallback(this.commandTopic, this);
     this.logger.debug(`Subscribing to command topic`, {
       commandTopic: this.commandTopic,

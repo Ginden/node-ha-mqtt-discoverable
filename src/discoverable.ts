@@ -27,27 +27,25 @@ export abstract class Discoverable<
   protected availabilityTopic?: string;
   protected wroteConfiguration: boolean = false;
 
-  /**
-   */
+  private detach?: () => void;
+  private removing = false;
+
   constructor(
     settings: HaDiscoverableManager,
     entityInfo: E,
-    onConnect?: (client: MqttClient) => void,
+    private readonly onConnect?: (client: MqttClient) => void,
   ) {
     super({
       captureRejections: true,
     });
     this.entity = entityInfo;
     this.settings = settings;
-    this.settings.addConnectCallback(async () => {
-      await this.writeConfig();
-      this.emitVoid('connected', this);
-    });
-    if (onConnect) {
-      this.settings.addConnectCallback(onConnect);
-    }
-    this.settings.register(this);
+    this.attach(true);
     this.initTopics();
+  }
+
+  protected get registered() {
+    return !!this.detach && !this.removing;
   }
 
   protected get mqtt() {
@@ -62,20 +60,40 @@ export abstract class Discoverable<
    * Register the entity within Home Assistant
    */
   public async register() {
-    await this.writeConfig();
+    if (this.detach) {
+      await this.writeConfig();
+      return;
+    }
+    const connected = this.mqtt.connected;
+    const detach = this.attach(false);
+    try {
+      await this.writeConfig();
+      if (connected && this.detach === detach) await this.onConnect?.(this.mqtt);
+    } catch (error) {
+      detach();
+      throw error;
+    }
   }
 
   /**
    * Unregister the entity from Home Assistant
    */
   public async unregister() {
-    for (const topic of [
-      this.configTopic,
-      this.stateTopic,
-      this.attributesTopic,
-      this.availabilityTopic,
-    ].filter(Boolean)) {
-      await this.mqtt.publishAsync(topic!, '', { retain: true });
+    const detach = this.detach;
+    if (!detach) return;
+    this.removing = true;
+    try {
+      for (const topic of [
+        this.configTopic,
+        this.stateTopic,
+        this.attributesTopic,
+        this.availabilityTopic,
+      ].filter(Boolean)) {
+        await this.mqtt.publishAsync(topic!, '', { retain: true });
+      }
+      detach();
+    } finally {
+      this.removing = false;
     }
   }
 
@@ -83,6 +101,8 @@ export abstract class Discoverable<
    * Writes the configuration to the MQTT broker
    */
   async writeConfig() {
+    if (!this.registered) return;
+    const generation = this.eventGeneration;
     this.wroteConfiguration = true;
     try {
       const configMessage = this.generateConfig();
@@ -102,7 +122,7 @@ export abstract class Discoverable<
           ? { properties: { messageExpiryInterval: configRetainExpirySeconds } }
           : {}),
       });
-      this.emitVoid('write-config', this, configMessage);
+      if (generation === this.eventGeneration) this.emitVoid('write-config', this, configMessage);
       return ret;
     } catch (e) {
       this.wroteConfiguration = false;
@@ -200,5 +220,31 @@ export abstract class Discoverable<
     return {
       type: this.constructor.name,
     };
+  }
+
+  private attach(runImmediately: boolean) {
+    const generation = this.eventGeneration;
+    const active = () => this.registered && generation === this.eventGeneration;
+    this.settings.register(this);
+    const removeConfig = this.settings.addConnectCallback(async () => {
+      if (!active()) return;
+      await this.writeConfig();
+      if (active()) this.emitVoid('connected', this);
+    }, runImmediately);
+    const removeSubscription =
+      this.onConnect &&
+      this.settings.addConnectCallback((client) => {
+        if (active()) return this.onConnect?.(client);
+      }, runImmediately);
+    this.detach = () => {
+      if (generation !== this.eventGeneration) return;
+      // Invalidate queued events and callbacks even if register() runs in the same tick.
+      this.eventGeneration++;
+      removeConfig();
+      removeSubscription?.();
+      this.settings.unregister(this);
+      this.detach = undefined;
+    };
+    return this.detach;
   }
 }

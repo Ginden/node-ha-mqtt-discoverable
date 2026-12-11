@@ -12,6 +12,7 @@ type KeyOf<T> = keyof T & string;
 export class CustomEventEmitter<EventMap extends Record<string, unknown[]>>
   implements Record<InternalMethods, unknown>
 {
+  protected eventGeneration = 0;
   private readonly eventEmitter: EventEmitter;
   constructor(options?: { captureRejections?: boolean }) {
     this.eventEmitter = new EventEmitter(options);
@@ -69,7 +70,9 @@ export class CustomEventEmitter<EventMap extends Record<string, unknown[]>>
     event: EventName,
     ...args: EventMap[EventName]
   ): void {
+    const generation = this.eventGeneration;
     setImmediate(() => {
+      if (generation !== this.eventGeneration) return;
       try {
         this.callInternalMethod('emit', event, ...args);
       } catch (e) {

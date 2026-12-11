@@ -34,6 +34,10 @@ All subclasses of `Discoverable` emit the following events:
 - `connected` - emitted when the entity is connected to the MQTT broker. The payload is the discoverable itself.
 - `write-config` - emitted when the entity is written to the MQTT broker. The payload is `[Discoverable, config: Record<string, any>]`.
 
+Call `await entity.unregister()` to clear retained discovery, state, attributes and optional manual availability. Successful removal stops automatic discovery and command delivery. Use `await entity.register()` to restore the entity. The manager leaves the caller’s MQTT connection and broker subscriptions intact.
+
+Call `await manager.unregisterAll()` before disconnecting to remove all tracked entities. It tries every entity and throws an `AggregateError` on failure. Retry to remove the remaining entities.
+
 ### MQTT entity coverage
 
 All MQTT discovery component types are represented, including these additions:

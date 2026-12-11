@@ -29,7 +29,7 @@ export class HaDiscoverableManager {
   readonly manualAvailability: boolean;
   readonly logger: DiscoverableLogger;
 
-  private connectCallbacks: Array<(client: MqttClient) => unknown> = [];
+  private connectCallbacks: Set<(client: MqttClient) => unknown> = new Set();
   private commandCallbacks: Map<string, { subscriber: Subscriber<EntityInfo> }> = new Map();
 
   constructor(
@@ -70,15 +70,25 @@ export class HaDiscoverableManager {
   /**
    * This method adds a connect callback to the manager
    * It will be called when the client connects to the broker.
-   * If the client is already connected, it will be called immediately, and a potential error will be emitted as `error` event on the client.
+   * If already connected, it also runs immediately unless runImmediately is false.
+   * Errors are emitted on the client. The returned function removes the callback.
    * This is not an elegant solution, but async constructors don't exist in JS.
    */
-  addConnectCallback(callback: (client: MqttClient) => unknown) {
-    this.connectCallbacks.push(callback);
-    if (this.client.connected) {
+  addConnectCallback(callback: (client: MqttClient) => unknown, runImmediately = true) {
+    this.connectCallbacks.add(callback);
+    if (runImmediately && this.client.connected) {
       setImmediate(this.client)
         .then(callback)
         .catch((e) => this.client.emit('error', e));
+    }
+    return () => this.connectCallbacks.delete(callback);
+  }
+
+  /** @internal */
+  unregister(discoverable: Discoverable<EntityInfo>) {
+    this.discoverables.delete(discoverable);
+    for (const [topic, { subscriber }] of this.commandCallbacks) {
+      if (subscriber === discoverable) this.commandCallbacks.delete(topic);
     }
   }
 
