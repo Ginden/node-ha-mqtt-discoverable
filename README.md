@@ -152,6 +152,19 @@ By default the manager subscribes to `hass/status`. When Home Assistant publishe
 
 Changing an entity's non-topic metadata after registration (for example `entity.entity.icon`) does not publish anything by itself. Call `await entity.writeConfig()` to republish the discovery config. The config topic does not change.
 
+### Abbreviated discovery keys
+
+On bandwidth-constrained links, opt in to Home Assistant's [discovery abbreviations](https://www.home-assistant.io/integrations/mqtt/#supported-abbreviations-in-mqtt-discovery-messages) with the fifth `HaDiscoverableMqttSettings` argument:
+
+```typescript
+const manager = new HaDiscoverableManager(
+  client,
+  new HaDiscoverableMqttSettings('hmd', 'homeassistant', 'hass/status', 28 * 24 * 60 * 60, true),
+);
+```
+
+Top-level discovery keys are then published in short form, for example `{"name":"Lamp","uniq_id":"lamp","cmd_t":"…","stat_t":"…","json_attr_t":"…","dev":{…}}` instead of `unique_id`, `command_topic`, `state_topic` and `json_attributes_topic`. Home Assistant expands them back, so the entity is discovered the same way. Only abbreviations Home Assistant currently expands are used; any other key stays in full. Nested objects such as `device` and all values, including topics and templates, are published unchanged. `generateConfig()` and the `write-config` event still use full key names. The option is off by default because full names are easier to debug. Very old Home Assistant releases may not know some newer abbreviations.
+
 ### TODO
 
 Quite a lot! While I implemented all features from the original library, there is still a lot to do here.

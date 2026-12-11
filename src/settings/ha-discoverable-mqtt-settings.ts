@@ -20,16 +20,26 @@ export class HaDiscoverableMqttSettings {
    * Default: 28 days.
    */
   configRetainExpirySeconds: number | null;
+  /**
+   * Publish discovery configs with Home Assistant's abbreviated top-level keys
+   * (e.g. `stat_t` instead of `state_topic`) to save bandwidth.
+   * Nested objects such as `device` and all values are published unchanged.
+   * `generateConfig()` and the `write-config` event keep full key names.
+   * Default: false.
+   */
+  abbreviateDiscoveryKeys?: boolean;
 
   constructor(
     statePrefix: string = 'hmd',
     discoveryPrefix: string = 'homeassistant',
     haStatusTopic: string | null = 'hass/status',
     configRetainExpirySeconds: number | null = 28 * 24 * 60 * 60,
+    abbreviateDiscoveryKeys: boolean = false,
   ) {
     this.statePrefix ??= statePrefix;
     this.discoveryPrefix ??= discoveryPrefix;
     this.haStatusTopic = haStatusTopic;
     this.configRetainExpirySeconds = configRetainExpirySeconds;
+    this.abbreviateDiscoveryKeys = abbreviateDiscoveryKeys;
   }
 }

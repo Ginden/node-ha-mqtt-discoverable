@@ -3,6 +3,7 @@ import { HaDiscoverableManager } from './settings/ha-discoverables-manager';
 import { MqttClient } from 'mqtt';
 import { assert } from 'tsafe';
 import { cleanString } from './utils/clean-string';
+import { abbreviateDiscoveryConfig } from './utils/abbreviate-discovery-config';
 import { CustomEventEmitter } from './custom-event-emitter';
 
 export type DiscoverableEvents = {
@@ -115,8 +116,11 @@ export abstract class Discoverable<
       });
 
       assert(configTopic, 'Config topic not set');
-      const { configRetainExpirySeconds } = this.settings.mqttSettings;
-      const ret = await this.mqtt.publishAsync(configTopic, JSON.stringify(configMessage), {
+      const { configRetainExpirySeconds, abbreviateDiscoveryKeys } = this.settings.mqttSettings;
+      const payload = abbreviateDiscoveryKeys
+        ? abbreviateDiscoveryConfig(configMessage)
+        : configMessage;
+      const ret = await this.mqtt.publishAsync(configTopic, JSON.stringify(payload), {
         retain: true,
         ...(configRetainExpirySeconds != null && Number.isFinite(configRetainExpirySeconds)
           ? { properties: { messageExpiryInterval: configRetainExpirySeconds } }
