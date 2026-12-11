@@ -1,6 +1,6 @@
 # TODO
 
-Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Integration tests against a real broker and Home Assistant instance are still needed.
+Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Run `npm run test:integration` for MQTT 3.1.1 broker tests. Testing against Home Assistant and checking MQTT 5 retained-message expiry remain open.
 
 ## MQTT entity coverage
 
@@ -42,7 +42,8 @@ This is a relatively new feature in Home Assistant, and I'm not sure if it's sup
 
 - General:
   - [ ] Automatically republish discovery when entity properties change. Callers can already use `writeConfig()` after updating metadata.
-  - [ ] Removal of entities: currently, entities are removed only when you manually call `.unregister()`. This is not a problem for most use cases, but it would be nice to have this feature.
+  - [x] Keep explicitly unregistered entities out of rediscovery and command routing until registered again.
+  - [ ] Automatically remove stale entities without requiring `unregister()` or `unregisterAll()`.
   - [x] Republish discovery when Home Assistant sends `online` on the configured status topic.
   - [ ] Support MQTT last-will configuration for the caller-provided client.
 
