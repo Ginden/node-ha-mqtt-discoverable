@@ -17,6 +17,18 @@ export class LightInfo extends EntityInfo {
   @Validate(z.any(/* TODO: Field(default="json", alias="schema") */))
   stateSchema: string = 'json';
 
+  /** Renders Home Assistant's on command when using the template schema. */
+  @Validate(z.string().optional())
+  commandOnTemplate?: string;
+
+  /** Renders Home Assistant's off command when using the template schema. */
+  @Validate(z.string().optional())
+  commandOffTemplate?: string;
+
+  /** Extracts the on/off state in Home Assistant when using the template schema. */
+  @Validate(z.string().optional())
+  stateTemplate?: string;
+
   /**
    * Flag that defines if light works in optimistic mode.
    * Default: true if no state_topic defined, else false.
@@ -89,7 +101,12 @@ export class LightInfo extends EntityInfo {
    * Mapping of class properties to MQTT payload keys.
    */
   protected propertyMap() {
-    return {
+    const templateProperties = {
+      commandOnTemplate: 'command_on_template',
+      commandOffTemplate: 'command_off_template',
+      stateTemplate: 'state_template',
+    } as const;
+    const commonProperties = {
       ...super.propertyMap(),
       component: 'component',
       stateSchema: 'schema',
@@ -103,6 +120,10 @@ export class LightInfo extends EntityInfo {
       effectList: 'effect_list',
       retain: 'retain',
       stateTopic: 'state_topic',
-    } as const satisfies PropertyMap<LightInfo>;
+    } as const satisfies PropertyMap<LightInfo, keyof typeof templateProperties>;
+
+    return typeof this.stateSchema === 'string' && this.stateSchema.toLowerCase() === 'template'
+      ? { ...commonProperties, ...templateProperties }
+      : commonProperties;
   }
 }

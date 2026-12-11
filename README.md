@@ -109,6 +109,12 @@ Events, tag scans (`TagScanner.scan()`), and infrared receptions (`InfraredRecei
 
 See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for platform schemas. Available features depend on the Home Assistant version; newer options such as infrared require a version supporting that platform. Unit tests exercise MQTT payloads and routing with a simulated client; live broker/Home Assistant integration tests remain on the roadmap.
 
+### Switch and light templates
+
+`SwitchInfo` accepts `commandTemplate` (`command_template`) to format outgoing commands in Home Assistant and `valueTemplate` (`value_template`) to extract the state from incoming MQTT messages. For example, with `payloadOn: 'ON'` and `payloadOff: 'OFF'`, use `'{"power":"{{ value }}"}'` for commands and `'{{ value_json.power }}'` for state. See the [MQTT switch documentation](https://www.home-assistant.io/integrations/switch.mqtt/).
+
+`LightInfo` defaults to the `json` schema. Set `stateSchema: 'template'` and supply both `commandOnTemplate` (`command_on_template`) and `commandOffTemplate` (`command_off_template`) to format commands. For state feedback from the library's JSON state messages, set `stateTemplate` (`state_template`) to `'{{ value_json.state }}'`. For commands that render to plain text, listen for `command.string` or set `parseJson = false` on the entity. See the [MQTT light documentation](https://www.home-assistant.io/integrations/light.mqtt/#template-schema).
+
 ### TODO
 
 Quite a lot! While I implemented all features from the original library, there is still a lot to do here.

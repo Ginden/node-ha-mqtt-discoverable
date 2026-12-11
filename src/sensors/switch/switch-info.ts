@@ -10,6 +10,10 @@ export class SwitchInfo extends EntityInfo {
   @Validate(z.literal('switch'))
   readonly component = 'switch';
 
+  /** Renders the command payload in Home Assistant using the configured on or off value. */
+  @Validate(z.string().optional())
+  commandTemplate?: string;
+
   /**
    * Flag that defines if switch works in optimistic mode.
    * Default: true if no state_topic defined, else false.
@@ -41,6 +45,10 @@ export class SwitchInfo extends EntityInfo {
   @Validate(z.string().optional())
   stateTopic?: string;
 
+  /** Extracts the switch state from messages on the state topic in Home Assistant. */
+  @Validate(z.string().optional())
+  valueTemplate?: string;
+
   /**
    * Mapping of class properties to MQTT payload keys.
    */
@@ -48,11 +56,13 @@ export class SwitchInfo extends EntityInfo {
     return {
       ...super.propertyMap(),
       component: 'component',
+      commandTemplate: 'command_template',
       optimistic: 'optimistic',
       payloadOff: 'payload_off',
       payloadOn: 'payload_on',
       retain: 'retain',
       stateTopic: 'state_topic',
+      valueTemplate: 'value_template',
     } as const satisfies PropertyMap<SwitchInfo>;
   }
 }
