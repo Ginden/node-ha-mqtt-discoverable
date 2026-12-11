@@ -6,6 +6,13 @@ import { TestMqttBroker } from '../testing/mqtt-broker';
 import { HaDiscoverableManager } from './ha-discoverables-manager';
 
 const configTopic = 'homeassistant/switch/kitchen_light/config';
+const defaultStateTopic = 'hmd/switch/kitchen_light/state';
+const customStateTopic = 'kitchen/light/state';
+const commandTopic = 'hmd/switch/kitchen_light/state/command';
+const stateTopics = [
+  { kind: 'default', override: undefined, expectedTopic: defaultStateTopic },
+  { kind: 'custom', override: customStateTopic, expectedTopic: customStateTopic },
+];
 
 /** Resolves with the arguments of the next `event` emitted by `emitter`. */
 function nextEvent<Events extends Record<string, unknown[]>, Name extends keyof Events & string>(
@@ -16,8 +23,6 @@ function nextEvent<Events extends Record<string, unknown[]>, Name extends keyof 
 }
 
 type DiscoveryConfig = {
-  name: string;
-  state_topic: string;
   command_topic: string;
   payload_on: string;
   payload_off: string;
@@ -34,15 +39,14 @@ suite('HaDiscoverableManager against a real MQTT broker', () => {
     await broker.close();
   });
 
-  /** Connects the library to the broker and waits until the switch is discoverable and listening. */
-  async function startSwitch() {
-    const commandSubscribed = broker.subscribedTo('hmd/switch/kitchen_light/state/command');
+  /** Connects the library to the broker and waits for the switch's discovery publication. */
+  async function startSwitch(stateTopic?: string) {
+    const commandSubscribed = broker.subscribedTo(commandTopic);
     const manager = new HaDiscoverableManager(await broker.connect());
-    const sw = new Switch(SwitchInfo.create({ name: 'kitchen_light' }), manager);
+    const sw = new Switch(SwitchInfo.create({ name: 'kitchen_light', stateTopic }), manager);
     await nextEvent(sw, 'connected');
-    await commandSubscribed;
     await broker.processedPublish(configTopic);
-    return { manager, sw };
+    return { sw, commandSubscribed };
   }
 
   async function readDiscovery(): Promise<DiscoveryConfig> {
@@ -51,53 +55,66 @@ suite('HaDiscoverableManager against a real MQTT broker', () => {
     return JSON.parse(payload) as DiscoveryConfig;
   }
 
-  test('retains discovery config so Home Assistant subscribing later still receives it', async () => {
-    await startSwitch();
+  test.each(stateTopics)(
+    'retains discovery with the $kind state topic',
+    async ({ override, expectedTopic }) => {
+      await startSwitch(override);
 
-    const ha = await broker.probe('homeassistant/#');
-    const message = await ha.nextMessage(configTopic);
+      const ha = await broker.probe('homeassistant/#');
+      const message = await ha.nextMessage(configTopic);
 
-    expect(message.retain).toBe(true);
-    expect(JSON.parse(message.payload)).toMatchObject({
-      name: 'kitchen_light',
-      state_topic: 'hmd/switch/kitchen_light/state',
-      command_topic: 'hmd/switch/kitchen_light/state/command',
-    });
-  });
+      expect(message.retain).toBe(true);
+      expect(JSON.parse(message.payload)).toMatchObject({
+        name: 'kitchen_light',
+        state_topic: expectedTopic,
+        command_topic: commandTopic,
+      });
+    },
+  );
 
-  test('retains the latest state on the advertised state topic', async () => {
-    const { sw } = await startSwitch();
-    const config = await readDiscovery();
+  test.each(stateTopics)(
+    'retains the latest state on the $kind state topic',
+    async ({ override, expectedTopic }) => {
+      const { sw } = await startSwitch(override);
+      const config = await readDiscovery();
 
-    await sw.switchOn();
-    await sw.switchOff();
-    await broker.processedPublish(config.state_topic, (m) => m.payload === config.payload_off);
+      await sw.switchOn();
+      await sw.switchOff();
+      await broker.processedPublish(expectedTopic, (m) => m.payload === config.payload_off);
 
-    const ha = await broker.probe(config.state_topic);
-    const state = await ha.nextMessage(config.state_topic);
-    expect(state).toEqual({
-      topic: config.state_topic,
-      payload: config.payload_off,
-      retain: true,
-    });
-  });
+      const ha = await broker.probe(expectedTopic);
+      const state = await ha.nextMessage(expectedTopic);
+      expect(state).toEqual({
+        topic: expectedTopic,
+        payload: config.payload_off,
+        retain: true,
+      });
+      expect(await broker.retainedTopics('hmd/#')).toEqual(override ? [] : [defaultStateTopic]);
+    },
+  );
 
-  test('delivers commands published to the advertised command topic as parsed JSON', async () => {
-    const { sw } = await startSwitch();
-    const config = await readDiscovery();
-    const ha = await broker.connect();
+  test.each(stateTopics)(
+    'routes JSON commands with the $kind state topic',
+    async ({ override }) => {
+      const { sw, commandSubscribed } = await startSwitch(override);
+      const config = await readDiscovery();
+      expect(config.command_topic).toBe(commandTopic);
+      await commandSubscribed;
+      const ha = await broker.connect();
 
-    const received = nextEvent(sw, 'command.json');
-    await ha.publishAsync(config.command_topic, config.payload_on, { qos: 1 });
+      const received = nextEvent(sw, 'command.json');
+      await ha.publishAsync(config.command_topic, config.payload_on, { qos: 1 });
 
-    const [command, sender, topic] = await received;
-    expect(command).toBe('ON');
-    expect(sender).toBe(sw);
-    expect(topic).toBe(config.command_topic);
-  });
+      const [command, sender, topic] = await received;
+      expect(command).toBe('ON');
+      expect(sender).toBe(sw);
+      expect(topic).toBe(config.command_topic);
+    },
+  );
 
   test('delivers non-JSON commands as raw payloads', async () => {
-    const { sw } = await startSwitch();
+    const { sw, commandSubscribed } = await startSwitch();
+    await commandSubscribed;
     const config = await readDiscovery();
     const ha = await broker.connect();
 
@@ -118,11 +135,31 @@ suite('HaDiscoverableManager against a real MQTT broker', () => {
 
     const removal = await ha.nextMessage(configTopic, (m) => m.payload === '');
     expect(removal.topic).toBe(configTopic);
-    for (const topic of ['hmd/switch/kitchen_light/state', 'hmd/switch/kitchen_light/attributes']) {
+    for (const topic of [defaultStateTopic, 'hmd/switch/kitchen_light/attributes']) {
       await broker.processedPublish(topic, (m) => m.payload === '');
     }
     expect(await broker.retainedTopics('homeassistant/#')).toEqual([]);
     expect(await broker.retainedTopics('hmd/#')).toEqual([]);
+  });
+
+  test('unregistering clears custom state and preserves any retained default state', async () => {
+    const ha = await broker.connect();
+    await ha.publishAsync(defaultStateTopic, 'previous state', { retain: true, qos: 1 });
+    const { sw } = await startSwitch(customStateTopic);
+    await sw.switchOn();
+    await broker.processedPublish(customStateTopic, (m) => m.payload !== '');
+
+    await sw.unregister();
+
+    await broker.processedPublish(configTopic, (m) => m.payload === '' && m.retain);
+    await broker.processedPublish(customStateTopic, (m) => m.payload === '' && m.retain);
+    expect(await broker.retainedTopics('homeassistant/#')).toEqual([]);
+    expect(await broker.retainedTopics(customStateTopic)).toEqual([]);
+    const probe = await broker.probe(defaultStateTopic);
+    expect(await probe.nextMessage(defaultStateTopic)).toMatchObject({
+      payload: 'previous state',
+      retain: true,
+    });
   });
 
   test('republishes discovery config when Home Assistant sends its birth message', async () => {
