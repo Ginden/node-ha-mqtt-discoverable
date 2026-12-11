@@ -12,10 +12,14 @@ test('serializes on, off, and state templates for the template light schema', ()
     name: 'Lamp',
     optimistic: false,
     stateSchema: 'template',
+    brightness: true,
     ...templates,
   });
 
-  expect(info.modelDump()).toMatchObject({
+  expect(info.modelDump()).toEqual({
+    component: 'light',
+    name: 'Lamp',
+    optimistic: false,
     schema: 'template',
     command_on_template: '{"power":"ON"}',
     command_off_template: '{"power":"OFF"}',

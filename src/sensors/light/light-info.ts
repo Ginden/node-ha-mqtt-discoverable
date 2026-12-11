@@ -111,19 +111,24 @@ export class LightInfo extends EntityInfo {
       component: 'component',
       stateSchema: 'schema',
       optimistic: 'optimistic',
+      effectList: 'effect_list',
+      retain: 'retain',
+      stateTopic: 'state_topic',
+    } as const;
+    const standardProperties = {
       payloadOff: 'payload_off',
       payloadOn: 'payload_on',
       brightness: 'brightness',
       colorMode: 'color_mode',
       supportedColorModes: 'supported_color_modes',
       effect: 'effect',
-      effectList: 'effect_list',
-      retain: 'retain',
-      stateTopic: 'state_topic',
-    } as const satisfies PropertyMap<LightInfo, keyof typeof templateProperties>;
+    } as const satisfies PropertyMap<
+      LightInfo,
+      keyof typeof commonProperties | keyof typeof templateProperties
+    >;
 
-    return typeof this.stateSchema === 'string' && this.stateSchema.toLowerCase() === 'template'
+    return this.stateSchema === 'template'
       ? { ...commonProperties, ...templateProperties }
-      : commonProperties;
+      : { ...commonProperties, ...standardProperties };
   }
 }

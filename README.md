@@ -111,9 +111,9 @@ See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integr
 
 ### Switch and light templates
 
-`SwitchInfo` accepts `commandTemplate` (`command_template`) to format outgoing commands in Home Assistant and `valueTemplate` (`value_template`) to extract the state from incoming MQTT messages. For example, with `payloadOn: 'ON'` and `payloadOff: 'OFF'`, use `'{"power":"{{ value }}"}'` for commands and `'{{ value_json.power }}'` for state. See the [MQTT switch documentation](https://www.home-assistant.io/integrations/switch.mqtt/).
+`SwitchInfo` accepts `commandTemplate` (`command_template`) to format outgoing commands in Home Assistant and `valueTemplate` (`value_template`) to extract the state from incoming MQTT messages. For a device that exchanges JSON power messages, use `'{"power":"{{ value }}"}'` for commands and `'{{ value_json.power }}'` for state. The built-in switch methods publish plain text, so omit this state template when using them. See the [MQTT switch documentation](https://www.home-assistant.io/integrations/switch.mqtt/).
 
-`LightInfo` defaults to the `json` schema. Set `stateSchema: 'template'` and supply both `commandOnTemplate` (`command_on_template`) and `commandOffTemplate` (`command_off_template`) to format commands. For state feedback from the library's JSON state messages, set `stateTemplate` (`state_template`) to `'{{ value_json.state }}'`. For commands that render to plain text, listen for `command.string` or set `parseJson = false` on the entity. See the [MQTT light documentation](https://www.home-assistant.io/integrations/light.mqtt/#template-schema).
+`LightInfo` defaults to the `json` schema. Set `stateSchema: 'template'` and supply both `commandOnTemplate` (`command_on_template`) and `commandOffTemplate` (`command_off_template`) to format commands. For state feedback from the library's JSON state messages, set `stateTemplate` (`state_template`) to `'{{ value_json.state }}'`. For commands that render to plain text, listen for `command.string` and set `parseJson = false` on the entity. See the [MQTT light documentation](https://www.home-assistant.io/integrations/light.mqtt/#template-schema).
 
 ### TODO
 
