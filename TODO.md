@@ -1,6 +1,6 @@
 # TODO
 
-Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Run `npm run test:integration` for MQTT 3.1.1 broker tests. Testing against Home Assistant and checking MQTT 5 retained-message expiry remain open.
+Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Run `npm run test:integration` for MQTT 3.1.1 broker tests. Set `MOSQUITTO_BIN=mosquitto` to include MQTT 5 retained-message expiry. Testing against Home Assistant remains open.
 
 ## MQTT entity coverage
 
@@ -45,7 +45,7 @@ This is a relatively new feature in Home Assistant, and I'm not sure if it's sup
   - [x] Keep explicitly unregistered entities out of rediscovery and command routing until registered again.
   - [ ] Automatically remove stale entities without requiring `unregister()` or `unregisterAll()`.
   - [x] Republish discovery when Home Assistant sends `online` on the configured status topic.
-  - [ ] Support MQTT last-will configuration for the caller-provided client.
+  - [x] Document and test MQTT last-will configuration on the caller-provided client.
 
 ### Controls and templates
 

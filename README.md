@@ -165,6 +165,58 @@ const manager = new HaDiscoverableManager(
 
 Top-level discovery keys are then published in short form, for example `{"name":"Lamp","uniq_id":"lamp","cmd_t":"…","stat_t":"…","json_attr_t":"…","dev":{…}}` instead of `unique_id`, `command_topic`, `state_topic` and `json_attributes_topic`. Home Assistant expands them back, so the entity is discovered the same way. Only abbreviations Home Assistant currently expands are used; any other key stays in full. Nested objects such as `device` and all values, including topics and templates, are published unchanged. `generateConfig()` and the `write-config` event still use full key names. The option is off by default because full names are easier to debug. Very old Home Assistant releases may not know some newer abbreviations.
 
+### Availability, last will and shutdown
+
+The library does not create or own the MQTT connection, so it cannot set a last will for you. To show an entity as unavailable when the process dies, pass `manualAvailability: true` (third argument of `HaDiscoverableManager`, or the `manualAvailability` property of `withSettings`) and configure the will on your own MQTT.js client, before it connects.
+
+For a `Sensor` with `manualAvailability`, the discovery config includes an `availability_topic` with this layout.
+
+```text
+<statePrefix>/<component>/<entity name>/availability                  (no device)
+<statePrefix>/<component>/<device name>/<entity name>/availability    (entity with a device)
+```
+
+`statePrefix` is the first `HaDiscoverableMqttSettings` argument (`hmd` by default). Every character in a name outside `A-Za-z0-9_-` becomes `-`, so `Outdoor temperature` is `Outdoor-temperature`. `setAvailability(true)` publishes `online` and `setAvailability(false)` publishes `offline`, both retained. These are Home Assistant's default availability payloads, so the config does not override them. Without `manualAvailability`, `setAvailability()` rejects and no `availability_topic` is advertised.
+
+```typescript
+import { connectAsync } from 'mqtt';
+import {
+  HaDiscoverableManager,
+  HaDiscoverableMqttSettings,
+  Sensor,
+  SensorInfo,
+} from '@ginden/ha-mqtt-discoverable';
+
+// Entity `outdoor_temperature` with the default `hmd` state prefix, see the topic layout above.
+const availabilityTopic = 'hmd/sensor/outdoor_temperature/availability';
+
+const client = await connectAsync('mqtt://localhost:1883', {
+  // Published by the broker if this connection is lost without a clean disconnect.
+  will: { topic: availabilityTopic, payload: 'offline', qos: 1, retain: true },
+});
+const manager = new HaDiscoverableManager(client, new HaDiscoverableMqttSettings(), true);
+const sensor = new Sensor(manager, SensorInfo.create({ name: 'outdoor_temperature' }));
+
+sensor.on('error', (error) => console.error('Entity error', error));
+// `connected` fires after the discovery config is written, on the first connection and on every
+// reconnect. The broker has published the will in between, so announce `online` again each time.
+sensor.on('connected', () => sensor.setAvailability(true));
+
+async function shutdown() {
+  // A clean disconnect does not trigger the will, so publish `offline` yourself first.
+  await sensor.setAvailability(false);
+  await client.endAsync();
+}
+process.once('SIGTERM', () => void shutdown());
+```
+
+#### Shutdown and connection limits
+
+- The will topic must be known before connecting, so it is written out by hand. If you change the entity name, device name or `statePrefix`, update it too. A mismatch silently leaves the entity `online` after a crash. The `availability_topic` in the retained discovery config is the topic Home Assistant watches.
+- `manualAvailability` applies to the whole manager, but a connection has exactly one will. One will covers one entity. For several entities, give each its own client and manager, or accept that a crash leaves the others `online` and publish `offline` for all of them on graceful shutdown.
+- The broker publishes the will when it detects the lost connection. A silent network drop may take about 1.5 keepalive intervals to detect.
+- `unregister()` and `unregisterAll()` are not a way to mark an entity offline. They clear the retained availability topic together with config and state, and Home Assistant removes the entity.
+
 ### TODO
 
 Quite a lot! While I implemented all features from the original library, there is still a lot to do here.
@@ -219,7 +271,9 @@ Quick overview of available commands:
 
 #### Integration tests
 
-`npm run test:integration` runs `src/**/*.integration.spec.ts`. Each test starts its own [aedes](https://github.com/moscajs/aedes) MQTT broker in-process, listening on an ephemeral `127.0.0.1` port, and connects the library and a client playing Home Assistant to it over TCP. No Docker, Mosquitto, Home Assistant, or other live infrastructure is required. These tests are excluded from `npm test` and `npm run verify`.
+`npm run test:integration` runs `src/**/*.integration.spec.ts`. By default, each enabled test starts its own [aedes](https://github.com/moscajs/aedes) MQTT broker in-process, listening on an ephemeral `127.0.0.1` port, and connects the library and a client playing Home Assistant to it over TCP. No Docker, Mosquitto, Home Assistant, or other live infrastructure is required. These tests are excluded from `npm test` and `npm run verify`.
+
+To also test MQTT 5 retained discovery expiry, run `MOSQUITTO_BIN=mosquitto npm run test:integration` with Mosquitto on your path. The test starts a temporary loopback broker and checks that only the expired configuration disappears.
 
 ## License
 
