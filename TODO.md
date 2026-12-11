@@ -46,10 +46,8 @@ This is a relatively new feature in Home Assistant, and I'm not sure if it's sup
   - [x] Republish discovery when Home Assistant sends `online` on the configured status topic.
   - [ ] Support MQTT last-will configuration for the caller-provided client.
 
-### Incomplete support
+### Controls and templates
 
-- Cover:
-  - [ ] tilt controls (`tilt_position`, `tilt_command`, `tilt_state`)
-- Templates:
-  - [ ] `command_template` (for switch/light/cover commands)
-  - [ ] `state_template` support for switches/covers
+- [x] Cover lift and tilt commands, feedback, and templates
+- [x] Switch command and state templates (`command_template` and `value_template`)
+- [x] Light on, off, and state templates with the template schema

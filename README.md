@@ -115,6 +115,31 @@ See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integr
 
 `LightInfo` defaults to the `json` schema. Set `stateSchema: 'template'` and supply both `commandOnTemplate` (`command_on_template`) and `commandOffTemplate` (`command_off_template`) to format commands. For state feedback from the library's JSON state messages, set `stateTemplate` (`state_template`) to `'{{ value_json.state }}'`. For commands that render to plain text, listen for `command.string` and set `parseJson = false` on the entity. See the [MQTT light documentation](https://www.home-assistant.io/integrations/light.mqtt/#template-schema).
 
+### Cover position and tilt
+
+Configure lift and slat feedback independently. For example, with an existing manager and the exported `Cover` and `CoverInfo` classes:
+
+```typescript
+const blind = new Cover(
+  CoverInfo.create({
+    name: 'Office blind',
+    positionTopic: 'office/height',
+    setPositionTopic: 'office/height/set',
+    tiltStatusTopic: 'office/tilt',
+    tiltCommandTopic: 'office/tilt/set',
+    tiltCommandTemplate: '{"angle": {{ tilt_position }}}',
+  }),
+  manager,
+);
+await blind.register();
+await blind.setPosition(80);
+await blind.setTiltPosition(45);
+```
+
+The helpers publish device readings in native units (default 0–100). Set `tiltMin` and `tiltMax` for a different scale. Commands use JSON parsing by default. Use the third event argument to distinguish topics, or set `blind.parseJson = false` for plain text commands.
+
+[Home Assistant MQTT Cover](https://www.home-assistant.io/integrations/cover.mqtt/) uses `valueTemplate` for state, `positionTemplate` and `setPositionTemplate` for lift, and `tiltStatusTemplate` and `tiltCommandTemplate` for tilt. Home Assistant evaluates these templates. Feedback helpers send plain values, so use a separate publisher if a feedback template expects JSON objects. Open, close, and stop use fixed payloads.
+
 ### TODO
 
 Quite a lot! While I implemented all features from the original library, there is still a lot to do here.
