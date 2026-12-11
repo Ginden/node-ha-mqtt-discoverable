@@ -111,7 +111,7 @@ await doorbell.trigger('press', { button: 1 });
 
 Events, tag scans (`TagScanner.scan()`), and infrared receptions (`InfraredReceiver.receive()`) are never retained. Vacuum and update state objects use Home Assistant's JSON keys, for example `vacuum.updateState({ state: 'cleaning', fan_speed: 'quiet' })` and `update.updateState({ installed_version: '1.0', latest_version: '2.0' })`. Position-reporting valves require `reportsPosition: true`; `setPosition()` uses the configured native position range. Fan `setPercentage()` similarly publishes native speed values, with `speedRangeMin - 1` representing off.
 
-See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for platform schemas. Available features depend on the Home Assistant version; newer options such as infrared require a version supporting that platform. Unit tests exercise MQTT payloads and routing with a simulated client; live broker/Home Assistant integration tests remain on the roadmap.
+See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for platform schemas. Available features depend on the Home Assistant version; newer options such as infrared require a version supporting that platform. Unit tests exercise MQTT payloads and routing with a simulated client, and integration tests exercise discovery, state, commands, and removal against a real in-process MQTT broker; tests against a live Home Assistant instance remain on the roadmap.
 
 ### Switch and light templates
 
@@ -216,6 +216,12 @@ Quick overview of available commands:
 - `npm run lint` - run ESLint
 - `npm run lint:fix` - run ESLint and fix issues
 - `npm run prettier` - run Prettier with `--write` flag
+- `npm test` - run unit tests (no network access)
+- `npm run test:integration` - run integration tests against a real MQTT broker
+
+#### Integration tests
+
+`npm run test:integration` runs `src/**/*.integration.spec.ts`. Each test starts its own [aedes](https://github.com/moscajs/aedes) MQTT broker in-process, listening on an ephemeral `127.0.0.1` port, and connects the library and a client playing Home Assistant to it over TCP. No Docker, Mosquitto, Home Assistant, or other live infrastructure is required. These tests are excluded from `npm test` and `npm run verify`.
 
 ## License
 

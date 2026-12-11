@@ -8,7 +8,8 @@ The maintained library lives in `src/`. Core MQTT discovery behavior is in top-l
 
 - `npm ci` installs the exact dependency versions from `package-lock.json`.
 - `npm run build` bundles CommonJS and ESM output, declarations, and source maps with tsup.
-- `npm test` runs all Vitest suites once.
+- `npm test` runs all unit Vitest suites once (excludes `*.integration.spec.ts`).
+- `npm run test:integration` runs `*.integration.spec.ts` against an in-process aedes MQTT broker on an ephemeral localhost port (see `src/testing/mqtt-broker.ts`).
 - `npm run check:ts` performs strict TypeScript checking without emitting files.
 - `npm run lint` checks `src/` with ESLint; `npm run lint:fix` applies safe fixes.
 - `npm run prettier:check` verifies formatting; `npm run prettier` rewrites supported files.
