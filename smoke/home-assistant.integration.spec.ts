@@ -36,6 +36,7 @@ test.each([false, true])(
       const relay = new Switch(
         SwitchInfo.create({
           name: 'relay',
+          stateTopic: 'office/relay/power',
           payloadOn: 'ON',
           payloadOff: 'OFF',
           valueTemplate: '{{ value_json.power | upper }}',
@@ -60,7 +61,7 @@ test.each([false, true])(
 
       await Promise.all([
         light.switchOn(),
-        client.publishAsync('hmd/switch/relay/state', '{"power":"off"}', { retain: true }),
+        client.publishAsync('office/relay/power', '{"power":"off"}', { retain: true }),
         cover.open(),
         cover.setPosition(41),
         cover.setTiltPosition(25),
