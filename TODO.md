@@ -26,7 +26,7 @@ The formerly missing entity types below are now implemented. As Home Assistant c
 
 ## Missing types
 
-Currently, a library will give you rather bad types for callbacks (aka `unknown` for most of the callbacks) on `Subscriber` instances.
+Some subscribers still infer `unknown` for `command.json` and `withCommand()`. Review payload types against what each entity actually parses. Plain text and raw commands have separate events.
 
 ## Save bandwidth
 
@@ -41,9 +41,10 @@ This is a relatively new feature in Home Assistant, and I'm not sure if it's sup
 ## Other missing features
 
 - General:
-  - [ ] Dynamic re-discovery: republishing discovery/config messages when entity properties change at runtime
+  - [ ] Automatically republish discovery when entity properties change. Callers can already use `writeConfig()` after updating metadata.
   - [ ] Removal of entities: currently, entities are removed only when you manually call `.unregister()`. This is not a problem for most use cases, but it would be nice to have this feature.
-  - [ ] Support for birth/will messages
+  - [x] Republish discovery when Home Assistant sends `online` on the configured status topic.
+  - [ ] Support MQTT last-will configuration for the caller-provided client.
 
 ### Incomplete support
 
