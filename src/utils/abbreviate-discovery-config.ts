@@ -10,6 +10,10 @@ const ABBREVIATIONS: ReadonlyMap<string, string> = new Map(
  */
 export function abbreviateDiscoveryConfig(config: Record<string, unknown>) {
   return Object.fromEntries(
-    Object.entries(config).map(([key, value]) => [ABBREVIATIONS.get(key) ?? key, value]),
+    Object.entries(config).map(([key, value]) => {
+      const short = ABBREVIATIONS.get(key);
+      // A custom entity may already supply the abbreviated key.
+      return [short && !Object.hasOwn(config, short) ? short : key, value];
+    }),
   );
 }

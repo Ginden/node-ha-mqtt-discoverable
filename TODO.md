@@ -30,7 +30,7 @@ The formerly missing entity types below are now implemented. As Home Assistant c
 
 ## Save bandwidth
 
-Currently, mostly long property names are used. This is easier to debug, but in bandwidth-constrained environments this is rather suboptimal. Some kind of translation table should be used to convert between the long and short names. This is not a priority for me, but if you want to help with this, please open an issue or pull request.
+- [x] Opt in to shorter top-level discovery keys with `HaDiscoverableMqttSettings.abbreviateDiscoveryKeys`. Nested objects and unrecognized fields retain their original names.
 
 ### Discovery batching
 
