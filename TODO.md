@@ -1,6 +1,6 @@
 # TODO
 
-Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Run `npm run test:integration` for MQTT 3.1.1 broker tests. Set `MOSQUITTO_BIN=mosquitto` to include MQTT 5 retained-message expiry. Testing against Home Assistant remains open.
+Unit tests cover discovery payloads, state publications, commands, reconnects, and transport failures. Run `npm run test:integration` for MQTT 3.1.1 broker tests. Set `MOSQUITTO_BIN=mosquitto` to include MQTT 5 retained-message expiry. Run `npm run test:ha` to check template lights, switches and covers against Home Assistant Core.
 
 ## MQTT entity coverage
 

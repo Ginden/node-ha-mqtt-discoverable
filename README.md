@@ -113,7 +113,7 @@ await doorbell.trigger('press', { button: 1 });
 
 Events, tag scans (`TagScanner.scan()`), and infrared receptions (`InfraredReceiver.receive()`) are never retained. Vacuum and update state objects use Home Assistant's JSON keys, for example `vacuum.updateState({ state: 'cleaning', fan_speed: 'quiet' })` and `update.updateState({ installed_version: '1.0', latest_version: '2.0' })`. Position-reporting valves require `reportsPosition: true`; `setPosition()` uses the configured native position range. Fan `setPercentage()` similarly publishes native speed values, with `speedRangeMin - 1` representing off.
 
-See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for platform schemas. Available features depend on the Home Assistant version; newer options such as infrared require a version supporting that platform. Unit tests exercise MQTT payloads and routing with a simulated client, and integration tests exercise discovery, state, commands, and removal against a real in-process MQTT broker; tests against a live Home Assistant instance remain on the roadmap.
+See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for platform schemas. Available features depend on the Home Assistant version; newer options such as infrared require a version supporting that platform. Unit tests exercise MQTT payloads and routing with a simulated client, and integration tests exercise discovery, state, commands, and removal against a real in-process MQTT broker. An opt-in smoke test checks discovery and commands in Home Assistant Core.
 
 ### Switch and light templates
 
@@ -274,6 +274,12 @@ Quick overview of available commands:
 `npm run test:integration` runs `src/**/*.integration.spec.ts`. By default, each enabled test starts its own [aedes](https://github.com/moscajs/aedes) MQTT broker in-process, listening on an ephemeral `127.0.0.1` port, and connects the library and a client playing Home Assistant to it over TCP. No Docker, Mosquitto, Home Assistant, or other live infrastructure is required. These tests are excluded from `npm test` and `npm run verify`.
 
 To also test MQTT 5 retained discovery expiry, run `MOSQUITTO_BIN=mosquitto npm run test:integration` with Mosquitto on your path. The test starts a temporary loopback broker and checks that only the expired configuration disappears.
+
+#### Home Assistant smoke test
+
+Run `npm run test:ha` separately with [uv](https://docs.astral.sh/uv/) and Python 3.14 available. The first run downloads Home Assistant Core and its MQTT dependencies into an isolated environment. The versions are pinned in the npm script because the test uses Home Assistant's Python bootstrap and configuration flow.
+
+The test starts a temporary Home Assistant instance and an Aedes broker on ephemeral loopback ports. It checks retained discovery and state templates for a light, switch, and cover, then calls Home Assistant services and checks the MQTT commands, including cover lift and tilt. It needs no existing Home Assistant configuration, broker, or Docker daemon.
 
 ## License
 

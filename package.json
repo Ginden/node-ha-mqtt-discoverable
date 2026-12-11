@@ -33,7 +33,8 @@
     "prettier:check": "prettier --check src examples *.md .github/workflows",
     "test": "vitest run",
     "verify": "concurrently \"npm:lint\" \"npm:test\" \"npm:prettier:check\" \"npm:check:ts\"",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:ha": "uv run --no-project --isolated --python 3.14 --with homeassistant==2026.12.2,paho-mqtt==2.1.0,aiohasupervisor==0.11.0 vitest run --root smoke"
   },
   "files": [
     "dist"
