@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 import { Validate } from '../../validate';
+import { requireTogether } from '../../utils/require-together';
 
 /** Direction values supported by an MQTT fan. */
 export type FanDirection = 'forward' | 'reverse';
@@ -12,6 +13,7 @@ export type FanDirection = 'forward' | 'reverse';
 export class FanInfo extends EntityInfo {
   static wholeValidation(obj: FanInfo) {
     super.wholeValidation(obj);
+    requireTogether(obj, 'presetModes', 'presetModeCommandTopic');
     if (obj.speedRangeMax <= obj.speedRangeMin) {
       throw new RangeError('Fan speedRangeMax must be greater than speedRangeMin');
     }

@@ -2,9 +2,15 @@ import { z } from 'zod';
 import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 import { Validate } from '../../validate';
+import { requireTogether } from '../../utils/require-together';
 
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/climate.mqtt/ */
 export class ClimateInfo extends EntityInfo {
+  static wholeValidation(obj: ClimateInfo) {
+    super.wholeValidation(obj);
+    requireTogether(obj, 'presetModes', 'presetModeCommandTopic');
+  }
+
   @Validate(z.literal('climate'))
   readonly component = 'climate';
 

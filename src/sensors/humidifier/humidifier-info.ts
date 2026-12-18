@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 import { Validate } from '../../validate';
+import { requireTogether } from '../../utils/require-together';
 
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/humidifier.mqtt/ */
 export class HumidifierInfo extends EntityInfo {
@@ -9,8 +10,7 @@ export class HumidifierInfo extends EntityInfo {
     super.wholeValidation(obj);
     if ((obj.minHumidity ?? 0) > (obj.maxHumidity ?? 100))
       throw new RangeError('minHumidity must not exceed maxHumidity');
-    if (obj.modes?.length && !obj.modeCommandTopic)
-      throw new Error('modeCommandTopic is required when humidifier modes are configured');
+    requireTogether(obj, 'modes', 'modeCommandTopic');
   }
 
   @Validate(z.literal('humidifier'))
