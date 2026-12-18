@@ -24,8 +24,8 @@ export class CameraInfo extends EntityInfo {
   readonly payloadNotAvailable = 'offline';
 
   /**
-   * The MQTT topic to subscribe to receive an image URL. A url_template option can extract the URL from the message.
-   * The content_type will be derived from the image when downloaded.
+   * The MQTT topic Home Assistant subscribes to for raw image bytes.
+   * Defaults to the entity's generated state topic.
    */
   @Validate(z.string().optional())
   topic?: string;

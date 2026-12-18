@@ -1,19 +1,23 @@
-import type { JsonValue } from 'type-fest';
 import { assert } from 'tsafe';
-import { Subscriber } from '../../subscriber';
+import { TopicEntity } from '../topic-entity';
 import { CameraInfo } from './camera-info';
 
 /**
- * Implements an MQTT camera for Home Assistant discovery
+ * Implements an MQTT camera for Home Assistant discovery.
+ * Frames are published as raw image bytes to the advertised `topic`.
  */
-export class Camera extends Subscriber<CameraInfo, JsonValue, Camera> {
-  parseJson = false;
-  isBuffer = true;
+export class Camera extends TopicEntity<CameraInfo> {
+  protected get topicDefaults(): Record<string, string> {
+    return { topic: '' };
+  }
+
   /**
-   * Update the camera state (image URL).
+   * Publish a camera frame (for example JPEG or PNG bytes) to the advertised `topic`.
    */
-  setTopic(imageTopic: string) {
-    return this._state_helper(imageTopic);
+  publishFrame(frame: Buffer) {
+    const topic = this.generateConfig().topic;
+    assert(typeof topic === 'string', `topic is not configured for ${this.entity.name}`);
+    return this._state_helper(frame, topic, null, this.entity.retain !== false);
   }
 
   /**
@@ -21,7 +25,7 @@ export class Camera extends Subscriber<CameraInfo, JsonValue, Camera> {
    */
   setAvailability(available: boolean) {
     assert(this.entity.availabilityTopic, 'Availability topic is not set');
-    return this.publish(
+    return this.mqtt.publishAsync(
       this.entity.availabilityTopic,
       available ? this.entity.payloadAvailable : this.entity.payloadNotAvailable,
     );

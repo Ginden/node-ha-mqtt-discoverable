@@ -1,8 +1,6 @@
 import type { JsonValue } from 'type-fest';
 import { expectTypeOf, test } from 'vitest';
 import type {
-  Camera,
-  CameraInfo,
   Climate,
   ClimateInfo,
   Cover,
@@ -49,9 +47,9 @@ test('text and binary callbacks retain their wire types', () => {
   expectTypeOf<typeof Climate.prototype.on<'command.string'>>()
     .parameter(1)
     .parameters.toEqualTypeOf<[string, Climate, string, MessageDetails<ClimateInfo>]>();
-  expectTypeOf<typeof Camera.prototype.on<'command.raw'>>()
+  expectTypeOf<typeof Number.prototype.on<'command.raw'>>()
     .parameter(1)
-    .parameters.toEqualTypeOf<[Buffer, Camera, string, MessageDetails<CameraInfo>]>();
+    .parameters.toEqualTypeOf<[Buffer, Number, string, MessageDetails<NumberInfo>]>();
 });
 
 test('custom subscribers can still supply all four generic arguments', () => {

@@ -253,6 +253,8 @@ Changes that need caller action:
 
 - `LawnMower` no longer generates start, pause and dock command topics by default. Home Assistant offers each control whose topic is advertised, so list the implemented ones: `LawnMowerInfo.create({ name, controls: ['start_mowing', 'pause', 'dock'] })` keeps the previously generated topics (`<state topic>/start/command`, `/pause/command`, `/dock/command`).
 - `Update` advertises and subscribes to an install command topic only when `payloadInstall` is set. Without it the entity only reports versions. `commandTopic` without `payloadInstall` is rejected by `UpdateInfo.create()`, because Home Assistant cannot install without a payload.
+- `Camera.setTopic(string)` is replaced by `Camera.publishFrame(buffer)`. Home Assistant reads raw image bytes from the camera `topic`, which is now always advertised (generated from the state topic unless `topic` is set). `Camera` no longer subscribes to a command topic and no longer emits `command.*` events. Replace `camera.setTopic(url)` with `camera.publishFrame(await fetchImageBytes(url))`, or use `Image.setUrl(url)` to publish a URL.
+- `Image.setUrl()` now publishes to the advertised `url_topic` (generated from the state topic unless `urlTopic` is set) instead of the state topic.
 
 ### TODO
 
