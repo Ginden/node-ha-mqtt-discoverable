@@ -255,6 +255,7 @@ Changes that need caller action:
 - `Update` advertises and subscribes to an install command topic only when `payloadInstall` is set. Without it the entity only reports versions. `commandTopic` without `payloadInstall` is rejected by `UpdateInfo.create()`, because Home Assistant cannot install without a payload.
 - `Camera.setTopic(string)` is replaced by `Camera.publishFrame(buffer)`. Home Assistant reads raw image bytes from the camera `topic`, which is now always advertised (generated from the state topic unless `topic` is set). `Camera` no longer subscribes to a command topic and no longer emits `command.*` events. Replace `camera.setTopic(url)` with `camera.publishFrame(await fetchImageBytes(url))`, or use `Image.setUrl(url)` to publish a URL.
 - `Image.setUrl()` now publishes to the advertised `url_topic` (generated from the state topic unless `urlTopic` is set) instead of the state topic.
+- `SelectInfo.options` is required. `Select.setOptions(list)` now updates the options advertised in discovery (republishing it) instead of writing the list to the state topic. Report the current choice with `select.setSelectedOption(option)`, which throws a `RangeError` for an option that is not advertised.
 
 ### TODO
 

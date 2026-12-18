@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 
+/** Schema of a single select option. */
+export const SelectOption = z.union([z.string(), z.number()]);
+/** A single select option. Home Assistant compares it as a string. */
+export type SelectOption = z.infer<typeof SelectOption>;
+
 /**
  * Select specific information
  */
@@ -27,10 +32,10 @@ export class SelectInfo extends EntityInfo {
 
   /**
    * List of options that can be selected.
-   * An empty list or a list with a single item is allowed.
+   * Required. An empty list or a list with a single item is allowed.
    */
-  @Validate(z.array(z.union([z.string(), z.number()])).optional())
-  options?: (string | number)[];
+  @Validate(z.array(SelectOption))
+  options: SelectOption[];
 
   /**
    * Mapping of class properties to MQTT payload keys.
