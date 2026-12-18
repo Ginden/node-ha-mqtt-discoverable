@@ -14,7 +14,36 @@ class FakeMqttClient extends EventEmitter {
   });
 }
 
+const retentionCombinations = [
+  { retain: undefined, retainState: undefined, discovered: undefined, published: true },
+  { retain: false, retainState: true, discovered: false, published: true },
+  { retain: true, retainState: false, discovered: true, published: false },
+];
+
 suite('MQTT cover', () => {
+  test.each(retentionCombinations)(
+    'command retention $retain and feedback retention $retainState are independent',
+    async ({ retain, retainState, discovered, published }) => {
+      const client = new FakeMqttClient();
+      const cover = new Cover(
+        CoverInfo.create({ name: 'Blind', retain, positionTopic: 'blind/height' }),
+        new HaDiscoverableManager(client as never),
+      );
+      if (retainState !== undefined) cover.retainState = retainState;
+
+      await cover.open();
+      await cover.setPosition(40);
+
+      expect(cover.generateConfig().retain).toBe(discovered);
+      expect(client.publishAsync).toHaveBeenCalledWith('hmd/cover/Blind/state', 'open', {
+        retain: published,
+      });
+      expect(client.publishAsync).toHaveBeenCalledWith('blind/height', '40', {
+        retain: published,
+      });
+    },
+  );
+
   test('keeps the original channels without enabling tilt or position by default', async () => {
     const client = new FakeMqttClient();
     const cover = new Cover(
@@ -93,10 +122,10 @@ suite('MQTT cover', () => {
         positionTopic: 'blind/height',
         positionOpen: 0,
         positionClosed: 100,
-        retain: false,
       }),
       new HaDiscoverableManager(client as never),
     );
+    cover.retainState = false;
     await cover.setTiltPosition(-90);
     await cover.setPosition(0);
     expect(client.publishAsync).toHaveBeenCalledWith('blind/tilt', '-90', { retain: false });

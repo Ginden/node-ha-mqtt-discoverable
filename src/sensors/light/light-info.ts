@@ -88,7 +88,8 @@ export class LightInfo extends EntityInfo {
   effectList?: string[];
 
   /**
-   * If the published message should have the retain flag on or not
+   * If Home Assistant publishes commands with the retain flag. Feedback retention is
+   * controlled by the entity's `retainState`.
    */
   @Validate(z.boolean().optional())
   retain?: boolean;

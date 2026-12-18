@@ -14,7 +14,34 @@ class FakeMqttClient extends EventEmitter {
   });
 }
 
+const retentionCombinations = [
+  { retain: undefined, retainState: undefined, discovered: undefined, published: true },
+  { retain: false, retainState: true, discovered: false, published: true },
+  { retain: true, retainState: false, discovered: true, published: false },
+];
+
 suite('MQTT fan', () => {
+  test.each(retentionCombinations)(
+    'command retention $retain and feedback retention $retainState are independent',
+    async ({ retain, retainState, discovered, published }) => {
+      const client = new FakeMqttClient();
+      const fan = new Fan(
+        FanInfo.create({ name: 'Fan', retain, percentageStateTopic: 'fan/speed' }),
+        new HaDiscoverableManager(client as never),
+      );
+      if (retainState !== undefined) fan.retainState = retainState;
+
+      await fan.switchOn();
+      await fan.setPercentage(50);
+
+      expect(fan.generateConfig().retain).toBe(discovered);
+      expect(client.publishAsync).toHaveBeenCalledWith('hmd/fan/Fan/state', 'ON', {
+        retain: published,
+      });
+      expect(client.publishAsync).toHaveBeenCalledWith('fan/speed', '50', { retain: published });
+    },
+  );
+
   test('writes fan discovery configuration', async () => {
     const client = new FakeMqttClient();
     const manager = new HaDiscoverableManager(client as never);
@@ -70,10 +97,10 @@ suite('MQTT fan', () => {
         presetModeCommandTopic: 'bedroom/fan/preset/command',
         presetModeStateTopic: 'bedroom/fan/preset/state',
         presetModes: ['eco'],
-        retain: false,
       }),
       manager,
     );
+    fan.retainState = false;
 
     await fan.switchOn();
     await fan.setDirection('reverse');

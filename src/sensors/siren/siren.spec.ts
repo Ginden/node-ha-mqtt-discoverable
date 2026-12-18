@@ -14,10 +14,10 @@ test('uses custom power payloads unless explicit state payloads override them', 
       stateOff: 'silent',
       availableTones: ['alarm', 2],
       supportDuration: true,
-      retain: false,
     }),
     manager,
   );
+  siren.retainState = false;
   await siren.switchOn();
   await siren.switchOff();
   expect(client.publishAsync).toHaveBeenCalledWith('hmd/siren/Siren/state', '1', { retain: false });

@@ -20,6 +20,11 @@ export abstract class Discoverable<
   Events extends DiscoverableEvents = DiscoverableEvents,
 > extends CustomEventEmitter<Events> {
   public readonly entity: E;
+  /**
+   * Whether the broker retains feedback published by this entity. Independent of Home
+   * Assistant's `retain` discovery option, which only applies to the commands it publishes.
+   */
+  public retainState = true;
   protected readonly settings: HaDiscoverableManager;
   protected entityTopic: string;
   protected configTopic: string;
@@ -134,7 +139,7 @@ export abstract class Discoverable<
       attributes,
     });
 
-    return this._state_helper(JSON.stringify(attributes), attributesTopic);
+    return this._state_helper(JSON.stringify(attributes), attributesTopic, null, true);
   }
 
   /**
@@ -147,7 +152,7 @@ export abstract class Discoverable<
       ...this.debugInfo(),
       available,
     });
-    return this._state_helper(available ? 'online' : 'offline', this.availabilityTopic);
+    return this._state_helper(available ? 'online' : 'offline', this.availabilityTopic, null, true);
   }
 
   protected generateConfig(): Record<string, unknown> {
@@ -169,7 +174,7 @@ export abstract class Discoverable<
     state: string | number | null | Buffer = null,
     topic: string | null = null,
     last_reset: string | null = null,
-    retain: boolean = true,
+    retain: boolean = this.retainState,
   ) {
     if (!this.wroteConfiguration) {
       this.logger.debug('Writing sensor configuration', this.debugInfo());

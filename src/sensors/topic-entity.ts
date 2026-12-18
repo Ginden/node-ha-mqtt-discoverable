@@ -53,7 +53,7 @@ export abstract class TopicEntity<E extends EntityInfo> extends Discoverable<E> 
       this.attributesTopic = config.json_attributes_topic;
   }
 
-  protected publishState(key: string, payload: string | number, retain = true) {
+  protected publishState(key: string, payload: string | number, retain = this.retainState) {
     const topic = this.generateConfig()[key];
     assert(typeof topic === 'string', `${key} is not configured for ${this.entity.name}`);
     return this._state_helper(payload, topic, undefined, retain);
@@ -111,6 +111,6 @@ export abstract class TopicSubscriber<
     const config = this.generateConfig();
     const topic = config[key];
     assert(typeof topic === 'string', `${key} is not configured for ${this.entity.name}`);
-    return this._state_helper(payload, topic, undefined, config.retain !== false);
+    return this._state_helper(payload, topic);
   }
 }

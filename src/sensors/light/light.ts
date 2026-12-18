@@ -69,11 +69,6 @@ export class Light extends Subscriber<LightInfo, LightState, Light> {
    * @param state
    */
   updateState(state: LightState) {
-    return this._state_helper(
-      JSON.stringify(state),
-      this.stateTopic,
-      undefined,
-      this.entity.retain,
-    );
+    return this._state_helper(JSON.stringify(state), this.stateTopic);
   }
 }

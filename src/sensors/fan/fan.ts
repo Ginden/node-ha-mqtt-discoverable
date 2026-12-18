@@ -60,7 +60,7 @@ export class Fan extends Subscriber<FanInfo, string, Fan> {
 
   /** Publish the on/off state to the fan state topic. */
   updateState(state: string) {
-    return this._state_helper(state, this.stateTopic, undefined, this.entity.retain);
+    return this._state_helper(state, this.stateTopic);
   }
 
   protected commandTopics() {
@@ -75,6 +75,6 @@ export class Fan extends Subscriber<FanInfo, string, Fan> {
 
   private updateAuxiliaryState(state: string | number, topic: string | undefined, feature: string) {
     assert(topic, `The ${feature} state topic is not configured for fan ${this.entity.name}`);
-    return this._state_helper(state, topic, undefined, this.entity.retain);
+    return this._state_helper(state, topic);
   }
 }

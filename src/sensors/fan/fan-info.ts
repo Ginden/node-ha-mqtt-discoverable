@@ -107,7 +107,10 @@ export class FanInfo extends EntityInfo {
   @Validate(z.array(z.string()).optional())
   presetModes?: string[];
 
-  /** If published state messages should be retained. */
+  /**
+   * If Home Assistant publishes commands with the retain flag. Feedback retention is
+   * controlled by the entity's `retainState`.
+   */
   @Validate(z.boolean().optional())
   retain?: boolean;
 

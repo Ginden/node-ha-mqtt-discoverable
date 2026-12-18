@@ -177,6 +177,20 @@ Versions up to 1.2.0 defaulted to `hass/status`, which Home Assistant does not u
 
 Changing an entity's non-topic metadata after registration (for example `entity.entity.icon`) does not publish anything by itself. Call `await entity.writeConfig()` to republish the discovery config. The config topic does not change.
 
+### State and command retention
+
+Two separate settings control the MQTT retain flag:
+
+- `entity.retainState` (default `true`) controls whether state, position and other feedback published by the library is retained by the broker. Events, tag scans, device triggers and infrared receptions are never retained.
+- The `retain` option of an entity info (for example `FanInfo.retain`) is advertised to Home Assistant, which uses it when publishing commands. A retained command is delivered again to every new subscriber, including your bridge after a restart. Leave it unset unless you want that.
+
+```typescript
+const fan = new Fan(FanInfo.create({ name: 'Fan' }), manager); // commands are not retained
+fan.retainState = false; // feedback is not retained either
+```
+
+Migrating from 1.2: `retain` used to control the retention of feedback for fans, lights and entities with named state channels (cover, climate, valve, lock, siren and others). If you set `retain: false` to stop retaining feedback, replace it with `entity.retainState = false`. If you set `retain: true` to keep feedback, remove it: feedback is retained by default, and `retain: true` makes Home Assistant retain commands.
+
 ### Abbreviated discovery keys
 
 On bandwidth-constrained links, opt in to Home Assistant's [discovery abbreviations](https://www.home-assistant.io/integrations/mqtt/#supported-abbreviations-in-mqtt-discovery-messages) with the fifth `HaDiscoverableMqttSettings` argument:

@@ -100,7 +100,10 @@ export class CoverInfo extends EntityInfo {
   @Validate(z.string().optional())
   stateTopic?: string;
 
-  /** If the published message should have the retain flag on or not */
+  /**
+   * If Home Assistant publishes commands with the retain flag. Feedback retention is
+   * controlled by the entity's `retainState`.
+   */
   @Validate(z.boolean().optional())
   retain?: boolean;
 
