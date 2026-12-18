@@ -17,9 +17,14 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "require": "./dist/index.js",
-      "import": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "scripts": {
@@ -27,6 +32,7 @@
     "prepack": "npm run build",
     "build": "tsup",
     "check:ts": "tsc --noEmit",
+    "check:package": "bash scripts/check-package.sh",
     "lint": "eslint src",
     "lint:fix": "npm run lint -- --fix",
     "prettier": "prettier --write src examples *.md .github/workflows",
@@ -49,7 +55,6 @@
     "husky": "^9.1.7",
     "prettier": "^3.5.3",
     "tsup": "^8.4.0",
-    "type-fest": "^4.40.0",
     "typedoc": "^0.28.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.31.1",
@@ -57,8 +62,9 @@
   },
   "dependencies": {
     "lodash": "^4.17.21",
-    "mqtt": "^5.11.1",
+    "mqtt": "^5.14.0",
     "tsafe": "^1.8.5",
+    "type-fest": "^4.40.0",
     "zod": "^3.24.3"
   }
 }
