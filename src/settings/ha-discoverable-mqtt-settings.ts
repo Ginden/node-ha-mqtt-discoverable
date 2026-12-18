@@ -10,6 +10,7 @@ export class HaDiscoverableMqttSettings {
   /**
    * The topic on which Home Assistant publishes its birth message ("online") when it starts.
    * When received, all discovery configs are re-published.
+   * Default: `homeassistant/status`, Home Assistant's default birth topic.
    * Set to null to disable this behaviour.
    */
   haStatusTopic: string | null;
@@ -32,7 +33,7 @@ export class HaDiscoverableMqttSettings {
   constructor(
     statePrefix: string = 'hmd',
     discoveryPrefix: string = 'homeassistant',
-    haStatusTopic: string | null = 'hass/status',
+    haStatusTopic: string | null = 'homeassistant/status',
     configRetainExpirySeconds: number | null = 28 * 24 * 60 * 60,
     abbreviateDiscoveryKeys: boolean = false,
   ) {

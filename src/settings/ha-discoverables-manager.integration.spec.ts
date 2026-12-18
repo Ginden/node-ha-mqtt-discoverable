@@ -163,14 +163,14 @@ suite('HaDiscoverableManager against a real MQTT broker', () => {
   });
 
   test('republishes discovery config when Home Assistant sends its birth message', async () => {
-    const statusSubscribed = broker.subscribedTo('hass/status');
+    const statusSubscribed = broker.subscribedTo('homeassistant/status');
     await startSwitch();
     await statusSubscribed;
     const ha = await broker.probe(configTopic);
     await ha.nextMessage(configTopic);
     ha.forgetReceived();
 
-    await ha.client.publishAsync('hass/status', 'online', { qos: 1 });
+    await ha.client.publishAsync('homeassistant/status', 'online', { qos: 1 });
 
     const republished = await ha.nextMessage(configTopic);
     expect(JSON.parse(republished.payload)).toMatchObject({ name: 'kitchen_light' });

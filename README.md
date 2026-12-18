@@ -150,7 +150,9 @@ The helpers publish device readings in native units (default 0–100). Set `tilt
 
 ### Home Assistant restarts and metadata changes
 
-By default the manager subscribes to `hass/status`. When Home Assistant publishes `online` there, every registered entity re-publishes its discovery config. Messages containing `offline` and any other payload are ignored. Pass a different topic as the third `HaDiscoverableMqttSettings` argument (for example `'homeassistant/status'`), or `null` to disable the subscription and the republishing entirely.
+By default the manager subscribes to `homeassistant/status`, the topic of Home Assistant's default [birth message](https://www.home-assistant.io/integrations/mqtt/#birth-and-last-will-messages). When Home Assistant publishes `online` there, every registered entity re-publishes its discovery config. Messages containing `offline` and any other payload are ignored. If you changed the birth topic in Home Assistant, pass it as the third `HaDiscoverableMqttSettings` argument, or pass `null` to disable the subscription and the republishing entirely.
+
+Versions up to 1.2.0 defaulted to `hass/status`, which Home Assistant does not use unless configured to. To keep that topic, pass `'hass/status'` explicitly.
 
 Changing an entity's non-topic metadata after registration (for example `entity.entity.icon`) does not publish anything by itself. Call `await entity.writeConfig()` to republish the discovery config. The config topic does not change.
 
@@ -161,7 +163,13 @@ On bandwidth-constrained links, opt in to Home Assistant's [discovery abbreviati
 ```typescript
 const manager = new HaDiscoverableManager(
   client,
-  new HaDiscoverableMqttSettings('hmd', 'homeassistant', 'hass/status', 28 * 24 * 60 * 60, true),
+  new HaDiscoverableMqttSettings(
+    'hmd',
+    'homeassistant',
+    'homeassistant/status',
+    28 * 24 * 60 * 60,
+    true,
+  ),
 );
 ```
 

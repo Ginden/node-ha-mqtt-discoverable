@@ -32,7 +32,7 @@ suite(HaDiscoverableManager.name, () => {
     client.emitConnect();
     await setImmediate();
 
-    // 1 for the switch command topic + 1 for hass/status
+    // 1 for the switch command topic + 1 for homeassistant/status
     expect(client.publishAsync).toHaveBeenCalledTimes(1);
     expect(client.subscribeAsync).toHaveBeenCalledTimes(2);
 
@@ -84,7 +84,7 @@ test('removal stops discovery and command routing while other entities stay acti
   ]);
   client.publishAsync.mockClear();
   client.subscribeAsync.mockClear();
-  client.emit('message', 'hass/status', Buffer.from('online'));
+  client.emit('message', 'homeassistant/status', Buffer.from('online'));
   client.emit('connect');
   await setImmediate();
   client.emit('message', fan.commandTopic, Buffer.from('ON'));
@@ -103,7 +103,7 @@ test('removal stops discovery and command routing while other entities stay acti
     'homeassistant/switch/Light/config',
   ]);
   expect(client.subscribeAsync.mock.calls.map(([topic]) => topic).sort()).toEqual(
-    ['hass/status', light.commandTopic].sort(),
+    ['homeassistant/status', light.commandTopic].sort(),
   );
 });
 
@@ -129,7 +129,7 @@ test('register restores commands and reconnects once despite queued initializati
   await setImmediate();
   expect(client.publishAsync).toHaveBeenCalledTimes(1);
   expect(client.subscribeAsync.mock.calls.map(([topic]) => topic).sort()).toEqual(
-    ['hass/status', light.commandTopic].sort(),
+    ['homeassistant/status', light.commandTopic].sort(),
   );
 });
 

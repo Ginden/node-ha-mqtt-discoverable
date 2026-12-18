@@ -7,6 +7,8 @@ import { HaDiscoverableManager } from './ha-discoverables-manager';
 import { HaDiscoverableMqttSettings } from './ha-discoverable-mqtt-settings';
 
 const CONFIG_TOPIC = 'homeassistant/switch/Status-Switch/config';
+/** Literal birth topic Home Assistant uses unless its MQTT integration is reconfigured. */
+const HOME_ASSISTANT_BIRTH_TOPIC = 'homeassistant/status';
 
 function setup(mqttSettings?: HaDiscoverableMqttSettings) {
   const client = Object.assign(new EventEmitter(), {
@@ -21,7 +23,7 @@ function setup(mqttSettings?: HaDiscoverableMqttSettings) {
   });
   const manager = new HaDiscoverableManager(client as never, mqttSettings);
   const entity = new Switch(SwitchInfo.create({ name: 'Status Switch' }), manager);
-  return { client, entity };
+  return { client, manager, entity };
 }
 
 function configPublications(client: ReturnType<typeof setup>['client']) {
@@ -41,52 +43,56 @@ function subscribedTopics(client: ReturnType<typeof setup>['client']) {
 }
 
 suite('Home Assistant status topic', () => {
-  test('defaults to hass/status and republishes configs when Home Assistant comes online', async () => {
-    const { client } = setup();
+  test("subscribes to Home Assistant's default birth topic and republishes every active config once on online", async () => {
+    const { client, manager } = setup();
+    const removed = new Switch(SwitchInfo.create({ name: 'Removed Switch' }), manager);
     await connect(client);
-    expect(subscribedTopics(client)).toContain('hass/status');
-    expect(configPublications(client)).toHaveLength(1);
+    await removed.unregister();
+    expect(subscribedTopics(client)).toContain(HOME_ASSISTANT_BIRTH_TOPIC);
+    client.publishAsync.mockClear();
 
-    client.emit('message', 'hass/status', Buffer.from('online'), {});
+    client.emit('message', HOME_ASSISTANT_BIRTH_TOPIC, Buffer.from('online'), {});
     await setImmediate();
 
-    expect(configPublications(client)).toHaveLength(2);
+    expect(client.publishAsync.mock.calls.map(([topic]) => topic)).toEqual([CONFIG_TOPIC]);
   });
 
-  test('listens only on a custom status topic when one is configured', async () => {
-    const { client } = setup(
-      new HaDiscoverableMqttSettings('hmd', 'homeassistant', 'homeassistant/status'),
-    );
+  test('ignores offline birth-topic messages', async () => {
+    const { client } = setup();
     await connect(client);
-    expect(subscribedTopics(client)).toContain('homeassistant/status');
-    expect(subscribedTopics(client)).not.toContain('hass/status');
+    client.publishAsync.mockClear();
 
-    client.emit('message', 'hass/status', Buffer.from('online'), {});
+    client.emit('message', HOME_ASSISTANT_BIRTH_TOPIC, Buffer.from('offline'), {});
+    await setImmediate();
+
+    expect(client.publishAsync).not.toHaveBeenCalled();
+  });
+
+  test('uses an explicitly configured hass/status topic on connect and reconnect', async () => {
+    const { client } = setup(new HaDiscoverableMqttSettings('hmd', 'homeassistant', 'hass/status'));
+    await connect(client);
+    client.emit('message', HOME_ASSISTANT_BIRTH_TOPIC, Buffer.from('online'), {});
     await setImmediate();
     expect(configPublications(client)).toHaveLength(1);
 
-    client.emit('message', 'homeassistant/status', Buffer.from('online'), {});
+    client.subscribeAsync.mockClear();
+    await connect(client);
+    expect(subscribedTopics(client)).toContain('hass/status');
+    expect(subscribedTopics(client)).not.toContain(HOME_ASSISTANT_BIRTH_TOPIC);
+
+    client.emit('message', 'hass/status', Buffer.from('online'), {});
     await setImmediate();
-    expect(configPublications(client)).toHaveLength(2);
+    expect(configPublications(client)).toHaveLength(3);
   });
 
   test('does not subscribe to or react to any status topic when disabled with null', async () => {
     const { client } = setup(new HaDiscoverableMqttSettings('hmd', 'homeassistant', null));
     await connect(client);
+    expect(subscribedTopics(client)).not.toContain(HOME_ASSISTANT_BIRTH_TOPIC);
     expect(subscribedTopics(client)).not.toContain('hass/status');
-    expect(configPublications(client)).toHaveLength(1);
 
+    client.emit('message', HOME_ASSISTANT_BIRTH_TOPIC, Buffer.from('online'), {});
     client.emit('message', 'hass/status', Buffer.from('online'), {});
-    await setImmediate();
-
-    expect(configPublications(client)).toHaveLength(1);
-  });
-
-  test('ignores offline status messages', async () => {
-    const { client } = setup();
-    await connect(client);
-
-    client.emit('message', 'hass/status', Buffer.from('offline'), {});
     await setImmediate();
 
     expect(configPublications(client)).toHaveLength(1);
