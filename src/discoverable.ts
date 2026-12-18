@@ -292,9 +292,13 @@ export abstract class Discoverable<
     const generation = this.eventGeneration;
     const active = () => this.registered && generation === this.eventGeneration;
     this.settings.register(this);
+    // A state write may start discovery before the deferred initial run; reuse that write.
+    let initialRun = runImmediately && this.mqtt.connected;
     const removeConfig = this.settings.addConnectCallback(async () => {
       if (!active()) return;
-      await this.writeConfig();
+      const reuse = initialRun && (this.pendingConfiguration || this.wroteConfiguration);
+      initialRun = false;
+      await (reuse ? this.pendingConfiguration : this.writeConfig());
       if (active()) this.emitVoid('connected', this);
     }, runImmediately);
     const removeSubscription =

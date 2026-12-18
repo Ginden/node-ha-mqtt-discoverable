@@ -222,3 +222,27 @@ suite('state published before initial discovery', () => {
     expect(topics().filter((topic) => topic === CONFIG)).toHaveLength(3);
   });
 });
+
+suite('startup on an already connected client', () => {
+  test.each([
+    { kind: 'before', settleFirst: false },
+    { kind: 'after', settleFirst: true },
+  ])(
+    'publishes discovery once when state is written $kind the initial connect callback runs',
+    async ({ settleFirst }) => {
+      const { client, manager } = mqttTestContext();
+      client.connected = true;
+      const climate = new Climate(ClimateInfo.create({ name: 'Hall' }), manager);
+      if (settleFirst) await setImmediate();
+
+      await climate.setTemperature(21);
+      await setImmediate();
+      await setImmediate();
+
+      const topics = client.publishAsync.mock.calls.map(([topic]) => topic);
+      expect(topics.filter((topic) => topic === 'homeassistant/climate/Hall/config')).toHaveLength(
+        1,
+      );
+    },
+  );
+});
