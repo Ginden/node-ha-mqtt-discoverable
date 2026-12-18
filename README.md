@@ -258,6 +258,7 @@ Changes that need caller action:
 - `Image.setUrl()` now publishes to the advertised `url_topic` (generated from the state topic unless `urlTopic` is set) instead of the state topic.
 - `SelectInfo.options` is required. `Select.setOptions(list)` now updates the options advertised in discovery (republishing it) instead of writing the list to the state topic. Report the current choice with `select.setSelectedOption(option)`, which throws a `RangeError` for an option that is not advertised.
 - `withCommand()` now follows the entity's command format instead of listening only to `command.json`. Fans, text and select entities deliver their text command (before, it never reached `withCommand`). `Text` and `Select` now default to `parseJson = false`, so they no longer emit `command.json`, nor `command.raw` for non-JSON text; listen to `command.string` or `withCommand` instead. Siren `withCommand` callbacks receive `SirenCommand | string`.
+- `Vacuum` always advertises `supported_features`. Without an explicit `supportedFeatures` list it advertises Home Assistant's defaults plus `fan_speed` and `send_command` when their topics are set, and it subscribes only to the topics of advertised features. `VacuumInfo.create()` rejects `cleanSegmentsCommandTopic` without `uniqueId`, and an explicit `fan_speed` or `send_command` feature without its topic. Publish segment names with `vacuum.updateState({ state: 'docked', segments: { '1': 'Kitchen' } })`.
 
 ### TODO
 

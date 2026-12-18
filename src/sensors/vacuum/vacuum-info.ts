@@ -3,14 +3,39 @@ import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 import { Validate } from '../../validate';
 
+/** Vacuum capabilities Home Assistant can offer. */
+export const VACUUM_FEATURES = [
+  'start',
+  'pause',
+  'stop',
+  'return_home',
+  'fan_speed',
+  'status',
+  'send_command',
+  'locate',
+  'clean_spot',
+] as const;
+export type VacuumFeature = (typeof VACUUM_FEATURES)[number];
+
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/vacuum.mqtt/ */
 export class VacuumInfo extends EntityInfo {
+  static wholeValidation(obj: VacuumInfo) {
+    super.wholeValidation(obj);
+    if (obj.cleanSegmentsCommandTopic !== undefined && obj.uniqueId === undefined)
+      throw new Error('cleanSegmentsCommandTopic requires uniqueId');
+    if (obj.supportedFeatures?.includes('fan_speed') && obj.setFanSpeedTopic === undefined)
+      throw new Error('The fan_speed feature requires setFanSpeedTopic');
+    if (obj.supportedFeatures?.includes('send_command') && obj.sendCommandTopic === undefined)
+      throw new Error('The send_command feature requires sendCommandTopic');
+  }
+
   @Validate(z.literal('vacuum'))
   readonly component = 'vacuum';
 
   @Validate(z.string().optional())
   cleanSegmentsCommandTemplate?: string;
 
+  /** Segment cleaning command topic. Requires `uniqueId`. */
   @Validate(z.string().optional())
   cleanSegmentsCommandTopic?: string;
 
@@ -50,8 +75,13 @@ export class VacuumInfo extends EntityInfo {
   @Validate(z.string().optional())
   stateTopic?: string;
 
-  @Validate(z.array(z.string()).optional())
-  supportedFeatures?: string[];
+  /**
+   * Capabilities Home Assistant offers. When omitted, Home Assistant's defaults (`start`, `stop`,
+   * `return_home`, `clean_spot`) are advertised, plus `fan_speed` when `setFanSpeedTopic` is set
+   * and `send_command` when `sendCommandTopic` is set.
+   */
+  @Validate(z.array(z.enum(VACUUM_FEATURES)).optional())
+  supportedFeatures?: VacuumFeature[];
 
   @Validate(z.literal('state'))
   readonly schema = 'state';
