@@ -1,4 +1,3 @@
-import type { JsonValue } from 'type-fest';
 import { z } from 'zod';
 import { Subscriber } from '../../subscriber';
 import { SelectInfo, SelectOption } from './select-info';
@@ -6,7 +5,9 @@ import { SelectInfo, SelectOption } from './select-info';
 /**
  * Implements an MQTT select for Home Assistant discovery
  */
-export class Select extends Subscriber<SelectInfo, JsonValue, Select> {
+export class Select extends Subscriber<SelectInfo, string, Select> {
+  parseJson = false;
+
   /**
    * Replace the options advertised in discovery and republish the discovery config.
    * Later reconnects and rediscovery advertise the same list.

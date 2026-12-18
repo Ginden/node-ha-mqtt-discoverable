@@ -57,8 +57,26 @@ export abstract class Subscriber<
     return [...super.claimedTopics(), ...this.commandTopics()];
   }
 
+  /**
+   * Listen to commands in this entity's command format: the parsed JSON value when `parseJson`
+   * is true, otherwise the text payload or an entity-specific shape (see `decodeCommand`).
+   * Each MQTT message is delivered at most once. Invalid JSON and buffer mode messages are
+   * not delivered here; use `command.raw` for them.
+   */
   public withCommand(cb: (...args: Events['command.json']) => unknown) {
-    this.on('command.json', cb);
+    const deliver = cb as (
+      ...args: SubscriberEvents<CommandOptions, Sensor, E>['command.json']
+    ) => unknown;
+    const listener = (
+      payload: string,
+      sensor: Sensor,
+      topic: string,
+      details: MessageDetails<E>,
+    ) => {
+      const command = this.decodeCommand(payload);
+      if (command) return deliver(command.value, sensor, topic, details);
+    };
+    this.on('command.string', listener as never);
     return this;
   }
 
@@ -73,6 +91,16 @@ export abstract class Subscriber<
   /** Every topic Home Assistant may send commands for this entity to. */
   protected commandTopics(): string[] {
     return [this.commandTopic];
+  }
+
+  /** Decode a text command for `withCommand`. Return `undefined` to skip the message. */
+  protected decodeCommand(payload: string): { value: CommandOptions } | undefined {
+    if (!this.parseJson) return { value: payload as CommandOptions };
+    try {
+      return { value: JSON.parse(payload) as CommandOptions };
+    } catch {
+      return undefined;
+    }
   }
 
   protected publish(topic: string, payload: string | Buffer) {

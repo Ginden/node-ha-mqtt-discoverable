@@ -25,8 +25,9 @@ Automatically generated using [typedoc](https://typedoc.org/) are available thro
 Command listeners on a `Subscriber` receive `(payload, sensor, topic, details)`. The second argument is the sensor instance. The original MQTT bytes are available as `details.raw`.
 
 - `command.string` receives the UTF-8 string whenever `isBuffer` is false, including for JSON messages.
-- `command.json` receives the parsed value when `isBuffer` is false, `parseJson` is true and parsing succeeds. `withCommand(listener)` subscribes to this event only.
+- `command.json` receives the parsed value when `isBuffer` is false, `parseJson` is true and parsing succeeds.
 - `command.raw` receives a `Buffer` when JSON parsing fails or `isBuffer` is true. Buffer mode skips both other events.
+- `withCommand(listener)` receives each command once, in the entity's command format: the parsed value when `parseJson` is true (JSON lights, switches and buttons with their default JSON-quoted payloads, numbers, covers, infrared emitters), otherwise the text payload (fans, text, select, and most other entities). A siren delivers Home Assistant's JSON command as a `SirenCommand` object (`{ state, tone?, duration?, volume_level? }`) unless `commandTemplate` or `commandOffTemplate` is set, in which case it delivers the rendered text. Invalid JSON and buffer mode messages only reach `command.raw`.
 
 JSON parsing accepts objects, arrays, strings, numbers, booleans and `null`. The library does not validate the result against the expected command type. Check payloads before applying commands, especially when using custom templates.
 
@@ -256,6 +257,7 @@ Changes that need caller action:
 - `Camera.setTopic(string)` is replaced by `Camera.publishFrame(buffer)`. Home Assistant reads raw image bytes from the camera `topic`, which is now always advertised (generated from the state topic unless `topic` is set). `Camera` no longer subscribes to a command topic and no longer emits `command.*` events. Replace `camera.setTopic(url)` with `camera.publishFrame(await fetchImageBytes(url))`, or use `Image.setUrl(url)` to publish a URL.
 - `Image.setUrl()` now publishes to the advertised `url_topic` (generated from the state topic unless `urlTopic` is set) instead of the state topic.
 - `SelectInfo.options` is required. `Select.setOptions(list)` now updates the options advertised in discovery (republishing it) instead of writing the list to the state topic. Report the current choice with `select.setSelectedOption(option)`, which throws a `RangeError` for an option that is not advertised.
+- `withCommand()` now follows the entity's command format instead of listening only to `command.json`. Fans, text and select entities deliver their text command (before, it never reached `withCommand`). `Text` and `Select` now default to `parseJson = false`, so they no longer emit `command.json`, nor `command.raw` for non-JSON text; listen to `command.string` or `withCommand` instead. Siren `withCommand` callbacks receive `SirenCommand | string`.
 
 ### TODO
 
