@@ -10,15 +10,8 @@ export class Switch
   extends Subscriber<SwitchInfo, 'ON' | 'OFF', Switch>
   implements Pick<BinarySensor, Exclude<keyof BinarySensor, 'entity' | keyof Subscriber<never>>>
 {
-  // Initialized by initTopics during the base constructor.
-  declare private defaultCommandTopic: string;
-
   constructor(entity: SwitchInfo, settings: HaDiscoverableManager) {
     super(entity, settings);
-  }
-
-  public get commandTopic(): string {
-    return this.defaultCommandTopic;
   }
 
   switchOff() {
@@ -31,11 +24,5 @@ export class Switch
 
   updateState(state: boolean) {
     return BinarySensor.prototype.updateState.call(this, state);
-  }
-
-  protected initTopics() {
-    super.initTopics();
-    this.defaultCommandTopic = super.commandTopic;
-    this.stateTopic = this.entity.stateTopic ?? this.stateTopic;
   }
 }

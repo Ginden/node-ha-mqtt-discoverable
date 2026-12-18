@@ -118,7 +118,7 @@ See the [Home Assistant MQTT documentation](https://www.home-assistant.io/integr
 
 ### Switch and light templates
 
-Setting `SwitchInfo.stateTopic` changes the advertised state topic and where the switch publishes and clears retained state. The command topic stays the same. If you previously configured a custom topic, check for retained state left on the old default topic.
+Setting `stateTopic` on a switch, light, number, select, date, time or datetime changes the advertised state topic and where the entity publishes and clears retained state. The command topic stays the same. Fans and covers, which already honored `stateTopic`, keep deriving their command topics from it. If you previously configured a custom topic, check for retained state left on the old default topic.
 
 `SwitchInfo` accepts `commandTemplate` (`command_template`) to format outgoing commands in Home Assistant and `valueTemplate` (`value_template`) to extract the state from incoming MQTT messages. For a device that exchanges JSON power messages, use `'{"power":"{{ value }}"}'` for commands and `'{{ value_json.power }}'` for state. The built-in switch methods publish plain text, so omit this state template when using them. See the [MQTT switch documentation](https://www.home-assistant.io/integrations/switch.mqtt/).
 

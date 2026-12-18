@@ -38,8 +38,9 @@ export abstract class Subscriber<
     super(settings, entityInfo, () => this.subscribe());
   }
 
+  /** Derived from the generated state topic, so an explicit state topic leaves it unchanged. */
   public get commandTopic(): string {
-    return `${this.stateTopic}/command`;
+    return `${this.generatedStateTopic}/command`;
   }
 
   public async subscribe() {

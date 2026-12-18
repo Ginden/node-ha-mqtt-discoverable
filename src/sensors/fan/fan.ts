@@ -6,6 +6,11 @@ import { FanDirection, FanInfo } from './fan-info';
 export class Fan extends Subscriber<FanInfo, string, Fan> {
   parseJson = false;
 
+  /** Fans have always derived their command topic from the effective state topic. */
+  public get commandTopic(): string {
+    return `${this.stateTopic}/command`;
+  }
+
   /** Set the fan to its running state. */
   switchOn() {
     return this.updateState(this.entity.payloadOn);
@@ -66,11 +71,6 @@ export class Fan extends Subscriber<FanInfo, string, Fan> {
       this.entity.percentageCommandTopic,
       this.entity.presetModeCommandTopic,
     ].filter((topic): topic is string => topic !== undefined);
-  }
-
-  protected initTopics() {
-    super.initTopics();
-    this.stateTopic = this.entity.stateTopic ?? this.stateTopic;
   }
 
   private updateAuxiliaryState(state: string | number, topic: string | undefined, feature: string) {

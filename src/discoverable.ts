@@ -23,7 +23,10 @@ export abstract class Discoverable<
   protected readonly settings: HaDiscoverableManager;
   protected entityTopic: string;
   protected configTopic: string;
+  /** Effective state topic: the entity's explicit `state_topic`, or the generated default. */
   protected stateTopic: string;
+  /** State topic generated from the prefix, device and entity names. */
+  protected generatedStateTopic: string;
   protected attributesTopic: string;
   protected availabilityTopic?: string;
   protected wroteConfiguration: boolean = false;
@@ -200,7 +203,10 @@ export abstract class Discoverable<
     this.entityTopic += `/${cleanString(this.entity.name)}`;
 
     this.configTopic = `${this.settings.mqttSettings.discoveryPrefix}/${this.entityTopic}/config`;
-    this.stateTopic = `${this.settings.mqttSettings.statePrefix}/${this.entityTopic}/state`;
+    this.generatedStateTopic = `${this.settings.mqttSettings.statePrefix}/${this.entityTopic}/state`;
+    const explicitStateTopic = this.entity.modelDump().state_topic;
+    this.stateTopic =
+      typeof explicitStateTopic === 'string' ? explicitStateTopic : this.generatedStateTopic;
     this.attributesTopic = `${this.settings.mqttSettings.statePrefix}/${this.entityTopic}/attributes`;
     if (this.settings.manualAvailability) {
       this.availabilityTopic = `${this.settings.mqttSettings.statePrefix}/${this.entityTopic}/availability`;
