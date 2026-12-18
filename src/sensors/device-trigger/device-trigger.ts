@@ -23,4 +23,9 @@ export class DeviceTrigger extends Discoverable<DeviceTriggerInfo> {
   trigger(payload?: string | null): unknown {
     return this._state_helper(payload ?? this.entity.payload ?? null, undefined, undefined, false);
   }
+
+  /** Triggers are transient: removal must not publish an empty trigger. */
+  protected ownedStateTopics(): string[] {
+    return [];
+  }
 }

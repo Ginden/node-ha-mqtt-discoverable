@@ -34,4 +34,9 @@ export class InfraredReceiver extends TopicEntity<InfraredReceiverInfo> {
     }).parse(signal);
     return this.publishState('state_topic', JSON.stringify(signal), false);
   }
+
+  /** Receptions are transient: removal must not publish an empty reception. */
+  protected ownedStateTopics(): string[] {
+    return [];
+  }
 }

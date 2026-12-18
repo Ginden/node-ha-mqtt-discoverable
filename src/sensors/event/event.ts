@@ -13,4 +13,9 @@ export class MqttEvent extends TopicEntity<EventInfo> {
       false,
     );
   }
+
+  /** Events are transient: removal must not publish an empty event. */
+  protected ownedStateTopics(): string[] {
+    return [];
+  }
 }

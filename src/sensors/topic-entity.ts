@@ -25,6 +25,24 @@ function configureTopics(
   };
 }
 
+/**
+ * Advertised feedback channels owned by the entity: its `state_topic` and the channels generated
+ * by the library. Other explicitly configured channels may carry shared telemetry.
+ */
+function ownedStateTopics(
+  config: Record<string, unknown>,
+  defaults: Record<string, string>,
+  stateTopic: string,
+  commandKeys: string[] = [],
+): string[] {
+  const generated = Object.entries(defaults)
+    .filter(([key]) => !key.includes('command') && !commandKeys.includes(key))
+    .map(([key, suffix]) => [config[key], suffix ? `${stateTopic}/${suffix}` : stateTopic])
+    .filter(([topic, generatedTopic]) => topic === generatedTopic)
+    .map(([topic]) => topic as string);
+  return typeof config.state_topic === 'string' ? [config.state_topic, ...generated] : generated;
+}
+
 /** Shared topic plumbing for the MQTT platforms with named state channels. @internal */
 export abstract class TopicEntity<E extends EntityInfo> extends Discoverable<E> {
   constructor(entity: E, settings: HaDiscoverableManager) {
@@ -51,6 +69,10 @@ export abstract class TopicEntity<E extends EntityInfo> extends Discoverable<E> 
     if (typeof stateTopic === 'string') this.stateTopic = stateTopic;
     if (typeof config.json_attributes_topic === 'string')
       this.attributesTopic = config.json_attributes_topic;
+  }
+
+  protected ownedStateTopics() {
+    return ownedStateTopics(this.generateConfig(), this.topicDefaults, this.stateTopic);
   }
 
   protected publishState(key: string, payload: string | number, retain = this.retainState) {
@@ -105,6 +127,15 @@ export abstract class TopicSubscriber<
     if (typeof stateTopic === 'string') this.stateTopic = stateTopic;
     if (typeof config.json_attributes_topic === 'string')
       this.attributesTopic = config.json_attributes_topic;
+  }
+
+  protected ownedStateTopics() {
+    return ownedStateTopics(
+      this.generateConfig(),
+      this.topicDefaults,
+      this.stateTopic,
+      this.commandTopicKeys,
+    );
   }
 
   protected publishState(key: string, payload: string | number) {

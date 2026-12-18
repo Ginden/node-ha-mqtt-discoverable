@@ -107,3 +107,43 @@ test('propagates publish and subscribe failures and retries discovery on the nex
   client.subscribeAsync.mockRejectedValueOnce(new Error('subscription denied'));
   await expect(climate.subscribe()).rejects.toThrow('subscription denied');
 });
+
+test('removal clears only retained feedback topics, never commands', async () => {
+  const { client, manager } = mqttTestContext();
+  const climate = new Climate(ClimateInfo.create({ name: 'Hvac' }), manager);
+  await climate.setMode('heat');
+
+  await climate.unregister();
+
+  const cleared = client.publishAsync.mock.calls
+    .filter(([, payload]) => payload === '')
+    .map(([topic]) => topic);
+  expect(new Set(cleared)).toEqual(
+    new Set([
+      'homeassistant/climate/Hvac/config',
+      'hmd/climate/Hvac/state/mode',
+      'hmd/climate/Hvac/state/temperature',
+      'hmd/climate/Hvac/state/current-temperature',
+      'hmd/climate/Hvac/attributes',
+    ]),
+  );
+});
+
+test('a failed removal can be retried until the remaining feedback is cleared', async () => {
+  const { client, manager } = mqttTestContext();
+  const climate = new Climate(
+    ClimateInfo.create({ name: 'Hvac', currentTemperatureTopic: 'hvac/current' }),
+    manager,
+  );
+  await climate.setCurrentTemperature(20);
+  client.publishAsync.mockImplementation(async (topic, payload) => {
+    if (topic === 'hvac/current' && payload === '') throw new Error('disconnected');
+  });
+  await expect(climate.unregister()).rejects.toThrow('disconnected');
+  client.publishAsync.mockClear();
+  client.publishAsync.mockImplementation(async () => undefined);
+
+  await climate.unregister();
+
+  expect(client.publishAsync).toHaveBeenCalledWith('hvac/current', '', { retain: true });
+});

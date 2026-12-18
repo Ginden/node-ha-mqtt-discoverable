@@ -18,3 +18,21 @@ test('reports event type and attributes without retaining or allowing an undecla
   expect(() => event.trigger('hold')).toThrow(RangeError);
   expect(() => EventInfo.create({ name: 'Missing events' })).toThrow();
 });
+
+test('removal does not publish an empty event', async () => {
+  const { client, manager } = mqttTestContext();
+  const event = new MqttEvent(
+    EventInfo.create({ name: 'Doorbell', eventTypes: ['press'] }),
+    manager,
+  );
+  await event.trigger('press');
+
+  await event.unregister();
+
+  expect(client.publishAsync).not.toHaveBeenCalledWith('hmd/event/Doorbell/state', '', {
+    retain: true,
+  });
+  expect(client.publishAsync).toHaveBeenCalledWith('homeassistant/event/Doorbell/config', '', {
+    retain: true,
+  });
+});

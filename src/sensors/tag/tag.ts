@@ -21,4 +21,9 @@ export class TagScanner extends TopicEntity<TagScannerInfo> {
   scan(tagId: string) {
     return this.publishState('topic', tagId, false);
   }
+
+  /** Tag scans are transient: removal must not publish an empty scan. */
+  protected ownedStateTopics(): string[] {
+    return [];
+  }
 }

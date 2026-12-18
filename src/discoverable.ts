@@ -41,6 +41,8 @@ export abstract class Discoverable<
   private detach?: () => void;
   private removing = false;
   private clearedRetainedStateTopic?: string;
+  /** Topics this entity has written retained feedback to, cleared on removal. */
+  private readonly retainedStateTopics = new Set<string>();
 
   constructor(
     settings: HaDiscoverableManager,
@@ -88,20 +90,26 @@ export abstract class Discoverable<
   }
 
   /**
-   * Unregister the entity from Home Assistant
+   * Unregister the entity from Home Assistant. Clears the retained discovery config, attributes,
+   * availability, the entity's own state channels and every topic it wrote retained feedback to.
    */
   public async unregister() {
     const detach = this.detach;
     if (!detach) return;
     this.removing = true;
     try {
-      for (const topic of [
-        this.configTopic,
-        this.stateTopic,
-        this.attributesTopic,
-        this.availabilityTopic,
-      ].filter(Boolean)) {
-        await this.mqtt.publishAsync(topic!, '', { retain: true });
+      const topics = new Set(
+        [
+          this.configTopic,
+          ...this.ownedStateTopics(),
+          ...this.retainedStateTopics,
+          this.attributesTopic,
+          this.availabilityTopic,
+        ].filter((topic) => topic !== undefined),
+      );
+      for (const topic of topics) {
+        await this.mqtt.publishAsync(topic, '', { retain: true });
+        this.retainedStateTopics.delete(topic);
       }
       detach();
     } finally {
@@ -206,11 +214,21 @@ export abstract class Discoverable<
     const metadata = { bytes: Buffer.byteLength(payload), retain, ...this.debugInfo() };
     this.logger.debug(`Publishing message to topic ${topic}`, metadata);
     try {
-      return await this.mqtt.publishAsync(topic, payload, { retain });
+      const ret = await this.mqtt.publishAsync(topic, payload, { retain });
+      if (retain && payload.length > 0) this.retainedStateTopics.add(topic);
+      return ret;
     } catch (e) {
       this.logger.warn(`Failed to publish message to topic ${topic}: ${e}`, metadata);
       throw e;
     }
+  }
+
+  /**
+   * Topics holding retained feedback that belongs to this entity even before it writes them,
+   * for example after a restart. Transient entities such as events own none.
+   */
+  protected ownedStateTopics(): string[] {
+    return [this.stateTopic];
   }
 
   protected initTopics() {
