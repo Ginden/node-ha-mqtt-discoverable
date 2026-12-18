@@ -34,12 +34,12 @@ export abstract class EntityInfo {
   }
 
   /**
-   * Validates that `uniqueId` is set if `device` is provided.
+   * Validates that `uniqueId` is set if `device` is provided, unless the component opts out.
    */
   static wholeValidation(obj: EntityInfo): asserts obj is EntityInfo {
     const device = obj.device;
     const uniqueId = obj.uniqueId;
-    if (device !== undefined && uniqueId === undefined) {
+    if (device !== undefined && uniqueId === undefined && this.uniqueIdRequiredWithDevice) {
       throw new Error('A unique_id is required if a device is defined');
     }
 
@@ -48,6 +48,13 @@ export abstract class EntityInfo {
 
   /** One of the supported MQTT components, for instance `binary_sensor` */
   abstract readonly component: string;
+
+  /**
+   * Whether Home Assistant requires `unique_id` for this component when a device is attached.
+   * Components identified by their discovery topic (device triggers, tag scanners) override this.
+   * @internal
+   */
+  static readonly uniqueIdRequiredWithDevice: boolean = true;
 
   /** Information about the device this sensor belongs to */
   @Validate(() => z.instanceof(DeviceInfo).optional())

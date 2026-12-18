@@ -7,6 +7,17 @@ import { PropertyMap } from '../../types/property-map';
  * Information about the device trigger
  */
 export class DeviceTriggerInfo extends EntityInfo {
+  /** Home Assistant requires every device trigger to belong to a device. */
+  static wholeValidation(obj: DeviceTriggerInfo) {
+    if (obj.device === undefined) {
+      throw new TypeError('A device trigger requires a device');
+    }
+    super.wholeValidation(obj);
+  }
+
+  /** Home Assistant identifies a device trigger by its discovery topic, not by `unique_id`. */
+  static readonly uniqueIdRequiredWithDevice = false;
+
   @Validate(z.literal('device_automation'))
   readonly component = 'device_automation';
 

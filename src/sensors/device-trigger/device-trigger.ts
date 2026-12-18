@@ -16,8 +16,11 @@ export class DeviceTrigger extends Discoverable<DeviceTriggerInfo> {
     };
   }
 
-  /** Generate a device trigger event */
-  trigger(payload: string | null = null): unknown {
-    return this._state_helper(payload ?? null, undefined, undefined, false);
+  /**
+   * Generate a device trigger event.
+   * @param payload Event payload; defaults to the configured `payload` filter so the event matches.
+   */
+  trigger(payload?: string | null): unknown {
+    return this._state_helper(payload ?? this.entity.payload ?? null, undefined, undefined, false);
   }
 }

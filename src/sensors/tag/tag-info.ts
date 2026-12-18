@@ -5,6 +5,9 @@ import { Validate } from '../../validate';
 
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/tag.mqtt/ */
 export class TagScannerInfo extends EntityInfo {
+  /** Home Assistant identifies a tag scanner by its discovery topic, not by `unique_id`. */
+  static readonly uniqueIdRequiredWithDevice = false;
+
   @Validate(z.literal('tag'))
   readonly component = 'tag';
 
