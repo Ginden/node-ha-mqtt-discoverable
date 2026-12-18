@@ -66,7 +66,7 @@ All MQTT discovery component types are represented, including these additions:
 
 These classes take `(info, manager)`. Discovery options use camelCase; MQTT configuration keys use snake_case. State helpers publish device feedback. Handle Home Assistant commands with `command.string`; its third argument identifies the command topic. Infrared emitters parse JSON commands by default. Other new command entities use strings by default; set `parseJson = true` when a command template produces JSON.
 
-Main topics are generated automatically. Climate and water heater entities generate mode, target temperature, and current temperature channels. Humidifiers generate power and target humidity channels. Lawn mowers generate activity, start, pause, and dock channels. Configure optional channels explicitly in the corresponding `Info` object before using their state helpers. For example, `setFanMode()` requires `fanModeStateTopic`.
+Main topics are generated automatically. Climate and water heater entities generate mode, target temperature, and current temperature channels. Humidifiers generate power and target humidity channels. Lawn mowers generate an activity channel, plus a command channel for each control listed in `controls` (`start_mowing`, `pause`, `dock`, `stop`) or set with an explicit `*CommandTopic`. Home Assistant offers only those controls. Configure optional channels explicitly in the corresponding `Info` object before using their state helpers. For example, `setFanMode()` requires `fanModeStateTopic`.
 
 ```typescript
 import { connect } from 'mqtt';
@@ -246,6 +246,12 @@ process.once('SIGTERM', () => void shutdown());
 - `manualAvailability` applies to the whole manager, but a connection has exactly one will. One will covers one entity. For several entities, give each its own client and manager, or accept that a crash leaves the others `online` and publish `offline` for all of them on graceful shutdown.
 - The broker publishes the will when it detects the lost connection. A silent network drop may take about 1.5 keepalive intervals to detect.
 - `unregister()` and `unregisterAll()` are not a way to mark an entity offline. They clear the retained availability topic together with config and state, and Home Assistant removes the entity.
+
+### Migration notes
+
+Changes that need caller action:
+
+- `LawnMower` no longer generates start, pause and dock command topics by default. Home Assistant offers each control whose topic is advertised, so list the implemented ones: `LawnMowerInfo.create({ name, controls: ['start_mowing', 'pause', 'dock'] })` keeps the previously generated topics (`<state topic>/start/command`, `/pause/command`, `/dock/command`).
 
 ### TODO
 

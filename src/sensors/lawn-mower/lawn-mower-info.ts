@@ -3,6 +3,9 @@ import { EntityInfo } from '../../entity-info';
 import { PropertyMap } from '../../types/property-map';
 import { Validate } from '../../validate';
 
+/** Mower controls Home Assistant can offer. */
+export type LawnMowerControl = 'start_mowing' | 'pause' | 'dock' | 'stop';
+
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/lawn_mower.mqtt/ */
 export class LawnMowerInfo extends EntityInfo {
   @Validate(z.literal('lawn_mower'))
@@ -10,6 +13,14 @@ export class LawnMowerInfo extends EntityInfo {
 
   @Validate(z.string().optional())
   activityStateTopic?: string;
+
+  /**
+   * Controls for which a command topic is generated under the entity's state topic.
+   * Not sent to Home Assistant. A control is also enabled by its explicit `*CommandTopic`.
+   * Home Assistant offers only the controls that have a command topic.
+   */
+  @Validate(z.array(z.enum(['start_mowing', 'pause', 'dock', 'stop'])).optional())
+  controls?: LawnMowerControl[];
 
   @Validate(z.string().optional())
   activityValueTemplate?: string;
@@ -67,6 +78,6 @@ export class LawnMowerInfo extends EntityInfo {
       retain: 'retain',
       jsonAttributesTemplate: 'json_attributes_template',
       jsonAttributesTopic: 'json_attributes_topic',
-    } as const satisfies PropertyMap<LawnMowerInfo>;
+    } as const satisfies PropertyMap<LawnMowerInfo, 'controls'>;
   }
 }
