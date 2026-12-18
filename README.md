@@ -252,6 +252,7 @@ process.once('SIGTERM', () => void shutdown());
 Changes that need caller action:
 
 - `LawnMower` no longer generates start, pause and dock command topics by default. Home Assistant offers each control whose topic is advertised, so list the implemented ones: `LawnMowerInfo.create({ name, controls: ['start_mowing', 'pause', 'dock'] })` keeps the previously generated topics (`<state topic>/start/command`, `/pause/command`, `/dock/command`).
+- `Update` advertises and subscribes to an install command topic only when `payloadInstall` is set. Without it the entity only reports versions. `commandTopic` without `payloadInstall` is rejected by `UpdateInfo.create()`, because Home Assistant cannot install without a payload.
 
 ### TODO
 

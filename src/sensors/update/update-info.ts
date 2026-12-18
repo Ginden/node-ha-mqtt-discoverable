@@ -5,9 +5,17 @@ import { Validate } from '../../validate';
 
 /** MQTT discovery options. @see https://www.home-assistant.io/integrations/update.mqtt/ */
 export class UpdateInfo extends EntityInfo {
+  /** Home Assistant publishes `payload_install` to `command_topic`; neither works alone. */
+  static wholeValidation(obj: UpdateInfo) {
+    super.wholeValidation(obj);
+    if (obj.commandTopic !== undefined && obj.payloadInstall === undefined)
+      throw new Error('commandTopic requires payloadInstall');
+  }
+
   @Validate(z.literal('update'))
   readonly component = 'update';
 
+  /** Install command topic. Generated when `payloadInstall` is set; requires `payloadInstall`. */
   @Validate(z.string().optional())
   commandTopic?: string;
 
@@ -20,6 +28,7 @@ export class UpdateInfo extends EntityInfo {
   @Validate(z.string().optional())
   latestVersionTopic?: string;
 
+  /** Payload Home Assistant sends to install. Without it the entity only reports versions. */
   @Validate(z.string().optional())
   payloadInstall?: string;
 
