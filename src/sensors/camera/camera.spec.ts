@@ -38,3 +38,30 @@ suite('Camera', () => {
     expect(subscribedTopics(context)).toEqual([]);
   });
 });
+
+suite('Camera removal', () => {
+  function clearedTopics(client: ReturnType<typeof mqttTestContext>['client']) {
+    return client.publishAsync.mock.calls
+      .filter(([, payload]) => payload === '')
+      .map(([topic]) => topic);
+  }
+
+  test('clears a frame it retained on an explicit topic', async () => {
+    const { client, manager } = mqttTestContext();
+    const camera = new Camera(CameraInfo.create({ name: 'Door', topic: 'door/frame' }), manager);
+    await camera.publishFrame(Buffer.from([0xff, 0xd8]));
+
+    await camera.unregister();
+
+    expect(clearedTopics(client)).toContain('door/frame');
+  });
+
+  test('leaves an explicit frame topic it never wrote', async () => {
+    const { client, manager } = mqttTestContext();
+    const camera = new Camera(CameraInfo.create({ name: 'Door', topic: 'door/frame' }), manager);
+
+    await camera.unregister();
+
+    expect(clearedTopics(client)).not.toContain('door/frame');
+  });
+});

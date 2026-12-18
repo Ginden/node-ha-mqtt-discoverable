@@ -19,3 +19,19 @@ test.each([
   const urls = context.client.publishAsync.mock.calls.filter(([t]) => t === config.url_topic);
   expect(urls).toEqual([[expected, URL, { retain: true }]]);
 });
+
+test.each([
+  { written: true, cleared: true },
+  { written: false, cleared: false },
+])('removal clears an explicit URL topic only if it was written: $written', async (c) => {
+  const { client, manager } = mqttTestContext();
+  const image = new Image(ImageInfo.create({ name: 'Snapshot', urlTopic: 'snap/url' }), manager);
+  if (c.written) await image.setUrl('https://example.test/a.jpg');
+
+  await image.unregister();
+
+  const cleared = client.publishAsync.mock.calls
+    .filter(([, payload]) => payload === '')
+    .map(([topic]) => topic);
+  expect(cleared.filter((topic) => topic === 'snap/url')).toEqual(c.cleared ? ['snap/url'] : []);
+});

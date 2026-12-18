@@ -31,16 +31,17 @@ function configureTopics(
  */
 function ownedStateTopics(
   config: Record<string, unknown>,
+  explicit: Record<string, unknown>,
   defaults: Record<string, string>,
-  stateTopic: string,
   commandKeys: string[] = [],
 ): string[] {
-  const generated = Object.entries(defaults)
-    .filter(([key]) => !key.includes('command') && !commandKeys.includes(key))
-    .map(([key, suffix]) => [config[key], suffix ? `${stateTopic}/${suffix}` : stateTopic])
-    .filter(([topic, generatedTopic]) => topic === generatedTopic)
-    .map(([topic]) => topic as string);
-  return typeof config.state_topic === 'string' ? [config.state_topic, ...generated] : generated;
+  const generated = Object.keys(defaults)
+    .filter((key) => !key.includes('command') && !commandKeys.includes(key) && !(key in explicit))
+    .map((key) => config[key])
+    .filter((topic): topic is string => typeof topic === 'string');
+  return typeof explicit.state_topic === 'string'
+    ? [explicit.state_topic, ...generated]
+    : generated;
 }
 
 /** Shared topic plumbing for the MQTT platforms with named state channels. @internal */
@@ -72,7 +73,7 @@ export abstract class TopicEntity<E extends EntityInfo> extends Discoverable<E> 
   }
 
   protected ownedStateTopics() {
-    return ownedStateTopics(this.generateConfig(), this.topicDefaults, this.stateTopic);
+    return ownedStateTopics(this.generateConfig(), this.entity.modelDump(), this.topicDefaults);
   }
 
   protected publishState(key: string, payload: string | number, retain = this.retainState) {
@@ -132,8 +133,8 @@ export abstract class TopicSubscriber<
   protected ownedStateTopics() {
     return ownedStateTopics(
       this.generateConfig(),
+      this.entity.modelDump(),
       this.topicDefaults,
-      this.stateTopic,
       this.commandTopicKeys,
     );
   }
