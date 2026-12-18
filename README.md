@@ -255,13 +255,24 @@ const counter = new MqttNumber(
   manager,
 );
 
+let count = 0;
+// Publishes the discovery config and the initial value.
+await counter.setValue(count);
+
+// Values set in Home Assistant arrive as commands. Publish them back as the new state.
 counter.withCommand(async (payload, sensor) => {
   if (typeof payload !== 'number') return;
   if (payload < sensor.entity.min || payload > sensor.entity.max) return;
-  await sensor.setValue(payload);
+  count = payload;
+  await sensor.setValue(count);
 });
 
-await counter.setValue(0);
+// Publish local changes too, for example when the device counts an event.
+async function increment() {
+  count = Math.min(count + 1, counter.entity.max);
+  await counter.setValue(count);
+}
+await increment();
 ```
 
 - [Blinkstick example](./examples/blinkstick/index.mjs) using [my other library](https://github.com/Ginden/blinkstick-node-v2)
