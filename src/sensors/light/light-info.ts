@@ -33,7 +33,7 @@ export class LightInfo extends EntityInfo {
    * Flag that defines if light works in optimistic mode.
    * Default: true if no state_topic defined, else false.
    */
-  @Validate(z.boolean())
+  @Validate(z.boolean().optional())
   optimistic?: boolean;
 
   /**
@@ -61,6 +61,8 @@ export class LightInfo extends EntityInfo {
 
   /**
    * Flag that defines if the light supports color mode
+   * @deprecated Home Assistant's JSON schema no longer reads this flag; color support is
+   * derived from `supportedColorModes` alone.
    */
   @Validate(z.boolean().optional())
   colorMode?: boolean;

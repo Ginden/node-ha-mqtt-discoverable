@@ -35,10 +35,6 @@ export class Light extends Subscriber<LightInfo, LightState, Light> {
       throw RangeError(`Color mode ${colorMode} is not supported by light ${this.entity.name}`);
     }
 
-    if (!this.entity.colorMode) {
-      throw Error(`Color mode is not supported by light ${this.entity.name}`);
-    }
-
     if (!colorModeValidator(colorMode, color)) {
       throw TypeError(`Color mode ${colorMode} is not valid for light ${this.entity.name}`);
     }
