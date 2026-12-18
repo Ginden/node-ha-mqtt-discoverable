@@ -9,3 +9,9 @@ test('preserves both values when a custom config already uses the short key', ()
     cmd_t: 'set',
   });
 });
+
+test('abbreviates default_entity_id to the key Home Assistant expands', () => {
+  expect(abbreviateDiscoveryConfig({ default_entity_id: 'switch.pump' })).toEqual({
+    def_ent_id: 'switch.pump',
+  });
+});
