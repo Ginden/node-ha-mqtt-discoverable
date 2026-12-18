@@ -168,13 +168,12 @@ export class HaDiscoverableManager {
           this.logger.debug(
             `Emitting command.json from ${topic} for ${subscriber.constructor.name}`,
           );
-        } catch (err) {
+        } catch {
           subscriber.emitVoid('command.raw', payload, subscriber, topic, details);
+          // The parse error quotes the payload, which can be a secret (e.g. a password).
           this.logger.warn(
             `Emitting command.raw from ${topic} (invalid JSON) for ${subscriber.constructor.name}. If this occurs often, consider setting parseJson to false.`,
-            {
-              err,
-            },
+            { bytes: payload.length },
           );
         }
       }

@@ -172,16 +172,16 @@ export abstract class Discoverable<
       state = JSON.stringify({ state, last_reset });
     }
     assert(topic, 'Topic is required');
-    this.logger.debug(`Publishing message to topic ${topic}`, {
-      state: state instanceof Uint8Array ? state.toString('hex') : String(state),
-      retain,
-      ...this.debugInfo(),
-    });
-
-    if (state instanceof Uint8Array) {
-      return await this.mqtt.publishAsync(topic, state, { retain });
+    const payload = state instanceof Uint8Array ? state : String(state);
+    // State can be a secret (e.g. password-mode text), so only its size is logged.
+    const metadata = { bytes: Buffer.byteLength(payload), retain, ...this.debugInfo() };
+    this.logger.debug(`Publishing message to topic ${topic}`, metadata);
+    try {
+      return await this.mqtt.publishAsync(topic, payload, { retain });
+    } catch (e) {
+      this.logger.warn(`Failed to publish message to topic ${topic}: ${e}`, metadata);
+      throw e;
     }
-    return await this.mqtt.publishAsync(topic, String(state), { retain });
   }
 
   protected initTopics() {
@@ -211,11 +211,8 @@ export abstract class Discoverable<
       const configMessage = this.generateConfig();
       const configTopic = this.configTopic;
 
-      this.logger.debug('Writing configuration', {
-        ...this.debugInfo(),
-        configTopic,
-        configMessage,
-      });
+      // The config can carry secrets (e.g. an alarm code), so only delivery metadata is logged.
+      this.logger.debug('Writing configuration', { ...this.debugInfo(), configTopic });
 
       assert(configTopic, 'Config topic not set');
       const { configRetainExpirySeconds, abbreviateDiscoveryKeys } = this.settings.mqttSettings;
@@ -233,7 +230,10 @@ export abstract class Discoverable<
       return ret;
     } catch (e) {
       this.wroteConfiguration = false;
-      this.logger.warn(`Failed to write configuration: ${e}`, this.debugInfo());
+      this.logger.warn(`Failed to write configuration: ${e}`, {
+        ...this.debugInfo(),
+        configTopic: this.configTopic,
+      });
       throw e;
     }
   }
