@@ -152,6 +152,22 @@ The helpers publish device readings in native units (default 0–100). Set `tilt
 
 Discovery and default state topics are built from the device and entity names, with every character outside `[A-Za-z0-9_-]` replaced by `-`. So `Desk Lamp` and `Desk-Lamp` on the same device map to the same topics, even with different `uniqueId` values. While an entity is registered, its discovery topic and every command topic it listens on belong to it. Constructing or re-registering another entity that needs one of those topics throws `TopicCollisionError` before anything is published, and the first entity keeps working. To fix the conflict, rename one entity or give it a different explicit command topic. Several controls of one entity may share a command topic; each incoming message is still delivered once.
 
+### Suggested entity IDs (`defaultEntityId`)
+
+Set `defaultEntityId` to suggest the Home Assistant entity ID. Include the entity's domain, which is its `component`:
+
+```typescript
+SwitchInfo.create({ name: 'Pump', uniqueId: 'pump', defaultEntityId: 'switch.pump_controller' });
+```
+
+This is published as `default_entity_id`. Home Assistant 2026.4 removed `object_id`, and new releases ignore it in discovery messages.
+
+**Migrating from `objectId`:** `objectId` is deprecated, and it is no longer published as `object_id`. A bare `objectId: 'pump_controller'` on a switch is published as `default_entity_id: 'switch.pump_controller'`, so existing callers get the same ID without code changes. Switch to `defaultEntityId: 'switch.pump_controller'` when you can. If you set both, they must name the same entity ID, or `create()` throws a `TypeError`. A domain that does not match the component also throws. A value without a domain fails validation.
+
+Home Assistant uses the suggestion only when it registers an entity for the first time. An entity it already registered under the same `uniqueId` keeps its current entity ID, including any ID the user renamed it to. It also keeps the ID it got from an earlier `object_id`, or from `name` if your Home Assistant ignored `object_id`. To apply the suggestion to such an entity, rename it in Home Assistant, or delete it and let discovery add it again. Without a `uniqueId`, Home Assistant may apply the suggestion again on restart or reload, if that ID is free.
+
+The setting has no effect on MQTT topics. Discovery and state topics are still built from the device and entity `name`.
+
 ### Home Assistant restarts and metadata changes
 
 By default the manager subscribes to `homeassistant/status`, the topic of Home Assistant's default [birth message](https://www.home-assistant.io/integrations/mqtt/#birth-and-last-will-messages). When Home Assistant publishes `online` there, every registered entity re-publishes its discovery config. Messages containing `offline` and any other payload are ignored. If you changed the birth topic in Home Assistant, pass it as the third `HaDiscoverableMqttSettings` argument, or pass `null` to disable the subscription and the republishing entirely.

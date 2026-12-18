@@ -34,7 +34,8 @@ export abstract class EntityInfo {
   }
 
   /**
-   * Validates that `uniqueId` is set if `device` is provided, unless the component opts out.
+   * Validates that `uniqueId` is set if `device` is provided, unless the component opts out,
+   * and that `defaultEntityId` agrees with the component and any legacy `objectId`.
    */
   static wholeValidation(obj: EntityInfo): asserts obj is EntityInfo {
     const device = obj.device;
@@ -42,8 +43,21 @@ export abstract class EntityInfo {
     if (device !== undefined && uniqueId === undefined && this.uniqueIdRequiredWithDevice) {
       throw new Error('A unique_id is required if a device is defined');
     }
-
     runValidation(obj);
+
+    if (obj.defaultEntityId !== undefined) {
+      const [domain] = obj.defaultEntityId.split('.');
+      if (domain !== obj.component) {
+        throw new TypeError(
+          `defaultEntityId ${obj.defaultEntityId} must use the ${obj.component} domain`,
+        );
+      }
+      if (obj.objectId !== undefined && obj.defaultEntityId !== `${domain}.${obj.objectId}`) {
+        throw new TypeError(
+          `objectId ${obj.objectId} conflicts with defaultEntityId ${obj.defaultEntityId}`,
+        );
+      }
+    }
   }
 
   /** One of the supported MQTT components, for instance `binary_sensor` */
@@ -66,6 +80,21 @@ export abstract class EntityInfo {
    */
   @Validate(z.string().optional())
   deviceClass?: string;
+
+  /**
+   * Suggested Home Assistant entity ID, qualified with the entity's domain, for instance
+   * `switch.pump_controller`. Home Assistant uses it instead of `name` to generate the entity ID.
+   * With a `uniqueId`, it only applies when Home Assistant first registers the entity (or re-adds
+   * a deleted one); an entity already registered under that unique ID keeps its current entity ID.
+   * It does not affect MQTT topics.
+   */
+  @Validate(
+    z
+      .string()
+      .regex(/^[^.\s]+\.[^.\s]+$/)
+      .optional(),
+  )
+  defaultEntityId?: string;
 
   /** Flag which defines if the entity should be enabled when first added. */
   @Validate(z.boolean().optional())
@@ -98,7 +127,12 @@ export abstract class EntityInfo {
   @Validate(z.string())
   name: string;
 
-  /** Set this to generate the `entity_id` in HA instead of using `name` */
+  /**
+   * Bare object ID for the generated entity ID.
+   * @deprecated Home Assistant 2026.4 ignores `object_id`. Use {@link defaultEntityId}. When set
+   * alone, it is published as `default_entity_id: '<component>.<objectId>'`. When both are set,
+   * they must name the same entity ID.
+   */
   @Validate(z.string().optional())
   objectId?: string;
 
@@ -147,6 +181,9 @@ export abstract class EntityInfo {
         ret[mappedKey] = value;
       }
     }
+    if (ret.default_entity_id === undefined && this.objectId !== undefined) {
+      ret.default_entity_id = `${this.component}.${this.objectId}`;
+    }
 
     return ret;
   }
@@ -167,6 +204,7 @@ export abstract class EntityInfo {
     const map = {
       component: 'component',
       device: 'device',
+      defaultEntityId: 'default_entity_id',
       deviceClass: 'device_class',
       enabledByDefault: 'enabled_by_default',
       entityCategory: 'entity_category',
@@ -174,7 +212,6 @@ export abstract class EntityInfo {
       forceUpdate: 'force_update',
       icon: 'icon',
       name: 'name',
-      objectId: 'object_id',
       qos: 'qos',
       uniqueId: 'unique_id',
     } as const;

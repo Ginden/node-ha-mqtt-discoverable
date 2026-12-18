@@ -9,9 +9,19 @@ import { CONFIGURATION_KEY_NAMES } from '../utils/configuration-keys';
 type AllowedPropertyMapValues = (keyof typeof CONFIGURATION_KEY_NAMES & {}) | string;
 
 /**
+ * Entity properties that are not published under their own discovery key.
+ * `objectId` is published as `default_entity_id` by `EntityInfo.modelDump()`.
+ * @internal
+ */
+type NonSerializedKeys = 'objectId';
+
+/**
  * A map of properties used for Home Assistant discovery.
  */
 export type PropertyMap<T, ExcludedKeys extends string = never> = Record<
-  Exclude<keyof ConditionalPick<T, JsonValue | undefined | DeviceInfo>, ExcludedKeys>,
+  Exclude<
+    keyof ConditionalPick<T, JsonValue | undefined | DeviceInfo>,
+    ExcludedKeys | NonSerializedKeys
+  >,
   AllowedPropertyMapValues
 >;

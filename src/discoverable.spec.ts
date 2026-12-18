@@ -116,13 +116,12 @@ suite('abbreviated discovery keys', () => {
   test('keep full names for options Home Assistant cannot expand from the legacy table', async () => {
     const { client, manager } = setup(true);
     await new Siren(
-      SirenInfo.create({ name: 'Bell', objectId: 'bell', supportDuration: true }),
+      SirenInfo.create({ name: 'Bell', supportDuration: true }),
       manager,
     ).writeConfig();
 
     const config = JSON.parse(client.publishAsync.mock.calls[0][1]);
-    expect(config).toMatchObject({ object_id: 'bell', support_duration: true });
-    expect(config).not.toHaveProperty('obj_id');
+    expect(config).toMatchObject({ support_duration: true });
     expect(config).not.toHaveProperty('sup_duration');
   });
 
