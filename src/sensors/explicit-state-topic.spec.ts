@@ -72,6 +72,8 @@ const cases: Case[] = [
     component: 'select',
     create: (stateTopic, m) =>
       new Select(SelectInfo.create({ name: 'Ent', stateTopic, options: ['a', 'b'] }), m),
+    publish: (e: Select) => e.setSelectedOption('b'),
+    payload: 'b',
   },
   {
     component: 'date',
