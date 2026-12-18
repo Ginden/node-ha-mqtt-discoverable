@@ -58,32 +58,19 @@ export class Fan extends Subscriber<FanInfo, string | number, Fan> {
     return this._state_helper(state, this.stateTopic, undefined, this.entity.retain);
   }
 
-  async subscribe() {
-    const generation = this.eventGeneration;
-    await super.subscribe();
-    for (const topic of this.auxiliaryCommandTopics()) {
-      if (!this.registered || generation !== this.eventGeneration) return;
-      this.settings.addCommandCallback(topic, this);
-      await this.mqtt.subscribeAsync(topic, { qos: 1 });
-    }
+  protected commandTopics() {
+    return [
+      ...super.commandTopics(),
+      this.entity.directionCommandTopic,
+      this.entity.oscillationCommandTopic,
+      this.entity.percentageCommandTopic,
+      this.entity.presetModeCommandTopic,
+    ].filter((topic): topic is string => topic !== undefined);
   }
 
   protected initTopics() {
     super.initTopics();
     this.stateTopic = this.entity.stateTopic ?? this.stateTopic;
-  }
-
-  private auxiliaryCommandTopics() {
-    return [
-      ...new Set(
-        [
-          this.entity.directionCommandTopic,
-          this.entity.oscillationCommandTopic,
-          this.entity.percentageCommandTopic,
-          this.entity.presetModeCommandTopic,
-        ].filter((topic): topic is string => topic !== undefined && topic !== this.commandTopic),
-      ),
-    ];
   }
 
   private updateAuxiliaryState(state: string | number, topic: string | undefined, feature: string) {

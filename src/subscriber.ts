@@ -43,13 +43,18 @@ export abstract class Subscriber<
   }
 
   public async subscribe() {
-    if (!this.registered) return;
-    this.settings.addCommandCallback(this.commandTopic, this);
-    this.logger.debug(`Subscribing to command topic`, {
-      commandTopic: this.commandTopic,
-      ...this.debugInfo(),
-    });
-    await this.mqtt.subscribeAsync(this.commandTopic, { qos: 1 });
+    const generation = this.eventGeneration;
+    for (const commandTopic of new Set(this.commandTopics())) {
+      if (!this.registered || generation !== this.eventGeneration) return;
+      this.settings.addCommandCallback(commandTopic, this);
+      this.logger.debug(`Subscribing to command topic`, { commandTopic, ...this.debugInfo() });
+      await this.mqtt.subscribeAsync(commandTopic, { qos: 1 });
+    }
+  }
+
+  /** @internal */
+  claimedTopics(): string[] {
+    return [...super.claimedTopics(), ...this.commandTopics()];
   }
 
   public withCommand(cb: (...args: Events['command.json']) => unknown) {
@@ -63,6 +68,11 @@ export abstract class Subscriber<
       ...super.generateConfig(),
       command_topic: this.commandTopic,
     };
+  }
+
+  /** Every topic Home Assistant may send commands for this entity to. */
+  protected commandTopics(): string[] {
+    return [this.commandTopic];
   }
 
   protected publish(topic: string, payload: string | Buffer) {

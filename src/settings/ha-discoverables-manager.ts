@@ -6,6 +6,7 @@ import { HaDiscoverableGlobalSettingsProperties } from './ha-discoverable-global
 import type { Discoverable } from '../discoverable';
 import type { EntityInfo } from '../entity-info';
 import { Subscriber } from '../subscriber';
+import { TopicCollisionError } from './topic-collision-error';
 
 /**
  * This class manages everything related to the discoverable entities.
@@ -64,6 +65,10 @@ export class HaDiscoverableManager {
    * @internal
    */
   addCommandCallback<T extends Subscriber<EntityInfo>>(topic: string, subscriber: T) {
+    const owner = this.commandCallbacks.get(topic)?.subscriber;
+    if (owner && owner !== subscriber) {
+      throw new TopicCollisionError(topic, owner.entity.name, subscriber.entity.name);
+    }
     this.commandCallbacks.set(topic, { subscriber });
   }
 
@@ -99,6 +104,13 @@ export class HaDiscoverableManager {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   register(discoverable: Discoverable<EntityInfo, any>) {
+    // Refuse before publishing anything, so the entity that owns the topic keeps working.
+    const claimed = new Set(discoverable.claimedTopics());
+    for (const other of this.discoverables) {
+      if (other === discoverable) continue;
+      const topic = other.claimedTopics().find((t) => claimed.has(t));
+      if (topic) throw new TopicCollisionError(topic, other.entity.name, discoverable.entity.name);
+    }
     this.discoverables.add(discoverable);
   }
 

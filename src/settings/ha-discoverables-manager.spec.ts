@@ -7,6 +7,7 @@ import { expect, suite, test, vi } from 'vitest';
 import { Switch } from '../sensors/switch/switch';
 import { SwitchInfo } from '../sensors/switch/switch-info';
 import { HaDiscoverableManager } from './ha-discoverables-manager';
+import { TopicCollisionError } from './topic-collision-error';
 
 class FakeMqttClient extends EventEmitter {
   connected = false;
@@ -156,11 +157,7 @@ test('a pending subscription cannot reclaim a shared command topic after removal
   const fan = (name: string) =>
     new Fan(FanInfo.create({ name, directionCommandTopic: 'shared/set' }), manager);
   const oldFan = fan('Old');
-  const currentFan = fan('Current');
   await oldFan.subscribe();
-  await currentFan.subscribe();
-  const handler = vi.fn();
-  currentFan.on('command.string', handler);
   let finish!: () => void;
   client.subscribeAsync.mockImplementationOnce(
     () =>
@@ -170,6 +167,11 @@ test('a pending subscription cannot reclaim a shared command topic after removal
   );
   const pending = oldFan.subscribe();
   await oldFan.unregister();
+  // The topic is free once its owner is unregistered.
+  const currentFan = fan('Current');
+  await currentFan.subscribe();
+  const handler = vi.fn();
+  currentFan.on('command.string', handler);
   finish();
   await pending;
   client.emit('message', 'shared/set', Buffer.from('forward'));
@@ -180,4 +182,99 @@ test('a pending subscription cannot reclaim a shared command topic after removal
     'shared/set',
     expect.any(Object),
   );
+});
+
+suite('topic ownership', () => {
+  test('refuses an entity whose cleaned name collides, leaving the first entity untouched', async () => {
+    const { client, manager } = mqttTestContext();
+    const first = new Switch(SwitchInfo.create({ name: 'Desk Lamp', uniqueId: 'lamp-1' }), manager);
+    const handler = vi.fn();
+    first.on('command.string', handler);
+
+    expect(
+      () => new Switch(SwitchInfo.create({ name: 'Desk-Lamp', uniqueId: 'lamp-2' }), manager),
+    ).toThrow(TopicCollisionError);
+
+    client.emit('connect');
+    await setImmediate();
+    client.emit('message', first.commandTopic, Buffer.from('ON'));
+    await setImmediate();
+
+    const configs = client.publishAsync.mock.calls
+      .filter(([topic]) => topic === 'homeassistant/switch/Desk-Lamp/config')
+      .map(([, payload]) => JSON.parse(String(payload)));
+    expect(configs).toEqual([expect.objectContaining({ unique_id: 'lamp-1' })]);
+    expect(handler).toHaveBeenCalledExactlyOnceWith(
+      'ON',
+      first,
+      first.commandTopic,
+      expect.anything(),
+    );
+    expect(manager.getEntities()).toEqual([first]);
+  });
+
+  test('refuses a second entity with the same explicit command topic', async () => {
+    const { client, manager } = mqttTestContext();
+    const fan = (name: string) =>
+      new Fan(FanInfo.create({ name, directionCommandTopic: 'shared/set' }), manager);
+    const owner = fan('Owner');
+    const handler = vi.fn();
+    owner.on('command.string', handler);
+
+    expect(() => fan('Intruder')).toThrow(TopicCollisionError);
+
+    client.emit('connect');
+    await setImmediate();
+    client.emit('message', 'shared/set', Buffer.from('forward'));
+    await setImmediate();
+    expect(handler).toHaveBeenCalledExactlyOnceWith(
+      'forward',
+      owner,
+      'shared/set',
+      expect.anything(),
+    );
+  });
+
+  test('re-registering fails when another entity took the topic meanwhile', async () => {
+    const { client, manager } = mqttTestContext();
+    client.connected = true;
+    const original = new Switch(SwitchInfo.create({ name: 'Lamp' }), manager);
+    await original.unregister();
+    const replacement = new Switch(SwitchInfo.create({ name: 'Lamp' }), manager);
+    await setImmediate();
+    const handler = vi.fn();
+    replacement.on('command.string', handler);
+    client.publishAsync.mockClear();
+
+    await expect(original.register()).rejects.toThrow(TopicCollisionError);
+
+    client.emit('message', replacement.commandTopic, Buffer.from('ON'));
+    await setImmediate();
+    expect(client.publishAsync).not.toHaveBeenCalled();
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(manager.getEntities()).toEqual([replacement]);
+  });
+
+  test('one entity using one topic for several controls gets one callback per message after reconnects', async () => {
+    const { client, manager } = mqttTestContext();
+    const fan = new Fan(
+      FanInfo.create({
+        name: 'Fan',
+        directionCommandTopic: 'fan/set',
+        oscillationCommandTopic: 'fan/set',
+      }),
+      manager,
+    );
+    const handler = vi.fn();
+    fan.on('command.string', handler);
+    client.emit('connect');
+    await setImmediate();
+    client.emit('connect');
+    await setImmediate();
+
+    client.emit('message', 'fan/set', Buffer.from('reverse'));
+    await setImmediate();
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
 });

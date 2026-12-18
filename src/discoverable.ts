@@ -43,8 +43,8 @@ export abstract class Discoverable<
     });
     this.entity = entityInfo;
     this.settings = settings;
-    this.attach(true);
     this.initTopics();
+    this.attach(true);
   }
 
   protected get registered() {
@@ -98,6 +98,14 @@ export abstract class Discoverable<
     } finally {
       this.removing = false;
     }
+  }
+
+  /**
+   * Topics only this entity may use while registered.
+   * @internal
+   */
+  claimedTopics(): string[] {
+    return [this.configTopic];
   }
 
   /**

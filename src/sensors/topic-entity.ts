@@ -91,17 +91,11 @@ export abstract class TopicSubscriber<
     return configureTopics(base, this.entity, this.topicDefaults, this.stateTopic);
   }
 
-  async subscribe() {
-    const generation = this.eventGeneration;
+  protected commandTopics(): string[] {
     const config = this.generateConfig();
-    const topics = new Set(this.commandTopicKeys.map((key) => config[key]));
-    for (const topic of topics) {
-      if (typeof topic === 'string') {
-        if (!this.registered || generation !== this.eventGeneration) return;
-        this.settings.addCommandCallback(topic, this);
-        await this.mqtt.subscribeAsync(topic, { qos: 1 });
-      }
-    }
+    return this.commandTopicKeys
+      .map((key) => config[key])
+      .filter((topic): topic is string => typeof topic === 'string');
   }
 
   protected initTopics() {

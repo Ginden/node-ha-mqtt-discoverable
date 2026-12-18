@@ -148,6 +148,10 @@ The helpers publish device readings in native units (default 0–100). Set `tilt
 
 [Home Assistant MQTT Cover](https://www.home-assistant.io/integrations/cover.mqtt/) uses `valueTemplate` for state, `positionTemplate` and `setPositionTemplate` for lift, and `tiltStatusTemplate` and `tiltCommandTemplate` for tilt. Home Assistant evaluates these templates. Feedback helpers send plain values, so use a separate publisher if a feedback template expects JSON objects. Open, close, and stop use fixed payloads.
 
+### Topic ownership
+
+Discovery and default state topics are built from the device and entity names, with every character outside `[A-Za-z0-9_-]` replaced by `-`. So `Desk Lamp` and `Desk-Lamp` on the same device map to the same topics, even with different `uniqueId` values. While an entity is registered, its discovery topic and every command topic it listens on belong to it. Constructing or re-registering another entity that needs one of those topics throws `TopicCollisionError` before anything is published, and the first entity keeps working. To fix the conflict, rename one entity or give it a different explicit command topic. Several controls of one entity may share a command topic; each incoming message is still delivered once.
+
 ### Home Assistant restarts and metadata changes
 
 By default the manager subscribes to `homeassistant/status`, the topic of Home Assistant's default [birth message](https://www.home-assistant.io/integrations/mqtt/#birth-and-last-will-messages). When Home Assistant publishes `online` there, every registered entity re-publishes its discovery config. Messages containing `offline` and any other payload are ignored. If you changed the birth topic in Home Assistant, pass it as the third `HaDiscoverableMqttSettings` argument, or pass `null` to disable the subscription and the republishing entirely.
