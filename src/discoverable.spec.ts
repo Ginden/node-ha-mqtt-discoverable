@@ -3,7 +3,8 @@ import { setImmediate } from 'timers/promises';
 import { expect, suite, test, vi } from 'vitest';
 import { DeviceInfo } from './device-info';
 import { HaDiscoverableManager, HaDiscoverableMqttSettings } from './settings';
-import { Siren, SirenInfo, Switch, SwitchInfo } from './sensors';
+import { Climate, ClimateInfo, Siren, SirenInfo, Switch, SwitchInfo } from './sensors';
+import { mqttTestContext } from './testing/mqtt-client';
 
 /**
  * Subset of Home Assistant's `ABBREVIATIONS` (homeassistant/components/mqtt/abbreviations.py),
@@ -152,5 +153,73 @@ suite('abbreviated discovery keys', () => {
       'hmd/switch/Desk/Lamp/state/command',
       expect.anything(),
     );
+  });
+});
+
+suite('state published before initial discovery', () => {
+  const CONFIG = 'homeassistant/climate/Hall/config';
+
+  function hallClimate() {
+    const { client, manager } = mqttTestContext();
+    const climate = new Climate(ClimateInfo.create({ name: 'Hall' }), manager);
+    let settle!: { resolve: () => void; reject: (e: Error) => void };
+    client.publishAsync.mockImplementationOnce(
+      (topic) =>
+        new Promise<void>((resolve, reject) => {
+          expect(topic).toBe(CONFIG);
+          settle = { resolve, reject };
+        }),
+    );
+    const topics = () => client.publishAsync.mock.calls.map(([topic]) => topic);
+    return { client, climate, settle: () => settle, topics };
+  }
+
+  test('waits for the pending discovery publication, then reaches the intended topics', async () => {
+    const { climate, settle, topics } = hallClimate();
+
+    const target = climate.setTemperature(21);
+    const current = climate.setCurrentTemperature(19);
+    await setImmediate();
+    expect(topics()).toEqual([CONFIG]);
+
+    settle().resolve();
+    await Promise.all([target, current]);
+
+    const [first, ...states] = topics();
+    expect(first).toBe(CONFIG);
+    expect(states.sort()).toEqual([
+      'hmd/climate/Hall/state/current-temperature',
+      'hmd/climate/Hall/state/temperature',
+    ]);
+  });
+
+  test('rejects every waiting writer when discovery fails, and a later write retries', async () => {
+    const { climate, settle, topics } = hallClimate();
+    const error = new Error('disconnected');
+
+    const target = climate.setTemperature(21);
+    const current = climate.setCurrentTemperature(19);
+    settle().reject(error);
+
+    await expect(target).rejects.toBe(error);
+    await expect(current).rejects.toBe(error);
+    expect(topics()).toEqual([CONFIG]);
+
+    await climate.setTemperature(22);
+    expect(topics()).toEqual([CONFIG, CONFIG, 'hmd/climate/Hall/state/temperature']);
+  });
+
+  test('still republishes discovery on reconnect and Home Assistant birth after a success', async () => {
+    const { client, climate, settle, topics } = hallClimate();
+    const written = climate.setTemperature(21);
+    settle().resolve();
+    await written;
+
+    client.emit('connect');
+    await setImmediate();
+    client.emit('message', 'homeassistant/status', Buffer.from('online'), {});
+    await setImmediate();
+
+    expect(topics().filter((topic) => topic === CONFIG)).toHaveLength(3);
   });
 });

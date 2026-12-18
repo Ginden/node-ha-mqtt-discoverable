@@ -27,6 +27,8 @@ export abstract class Discoverable<
   protected attributesTopic: string;
   protected availabilityTopic?: string;
   protected wroteConfiguration: boolean = false;
+  /** Discovery publication in flight; state writers wait for it instead of racing ahead. */
+  private pendingConfiguration?: Promise<unknown>;
 
   private detach?: () => void;
   private removing = false;
@@ -103,35 +105,12 @@ export abstract class Discoverable<
    */
   async writeConfig() {
     if (!this.registered) return;
-    const generation = this.eventGeneration;
-    this.wroteConfiguration = true;
+    const write = this.publishConfig();
+    this.pendingConfiguration = write;
     try {
-      const configMessage = this.generateConfig();
-      const configTopic = this.configTopic;
-
-      this.logger.debug('Writing configuration', {
-        ...this.debugInfo(),
-        configTopic,
-        configMessage,
-      });
-
-      assert(configTopic, 'Config topic not set');
-      const { configRetainExpirySeconds, abbreviateDiscoveryKeys } = this.settings.mqttSettings;
-      const payload = abbreviateDiscoveryKeys
-        ? abbreviateDiscoveryConfig(configMessage)
-        : configMessage;
-      const ret = await this.mqtt.publishAsync(configTopic, JSON.stringify(payload), {
-        retain: true,
-        ...(configRetainExpirySeconds != null && Number.isFinite(configRetainExpirySeconds)
-          ? { properties: { messageExpiryInterval: configRetainExpirySeconds } }
-          : {}),
-      });
-      if (generation === this.eventGeneration) this.emitVoid('write-config', this, configMessage);
-      return ret;
-    } catch (e) {
-      this.wroteConfiguration = false;
-      this.logger.warn(`Failed to write configuration: ${e}`, this.debugInfo());
-      throw e;
+      return await write;
+    } finally {
+      if (this.pendingConfiguration === write) this.pendingConfiguration = undefined;
     }
   }
 
@@ -183,7 +162,7 @@ export abstract class Discoverable<
   ) {
     if (!this.wroteConfiguration) {
       this.logger.debug('Writing sensor configuration', this.debugInfo());
-      await this.writeConfig();
+      await (this.pendingConfiguration ?? this.writeConfig());
     }
     if (!topic) {
       this.logger.debug('No topic provided, using state topic', this.debugInfo());
@@ -224,6 +203,39 @@ export abstract class Discoverable<
     return {
       type: this.constructor.name,
     };
+  }
+
+  private async publishConfig() {
+    const generation = this.eventGeneration;
+    try {
+      const configMessage = this.generateConfig();
+      const configTopic = this.configTopic;
+
+      this.logger.debug('Writing configuration', {
+        ...this.debugInfo(),
+        configTopic,
+        configMessage,
+      });
+
+      assert(configTopic, 'Config topic not set');
+      const { configRetainExpirySeconds, abbreviateDiscoveryKeys } = this.settings.mqttSettings;
+      const payload = abbreviateDiscoveryKeys
+        ? abbreviateDiscoveryConfig(configMessage)
+        : configMessage;
+      const ret = await this.mqtt.publishAsync(configTopic, JSON.stringify(payload), {
+        retain: true,
+        ...(configRetainExpirySeconds != null && Number.isFinite(configRetainExpirySeconds)
+          ? { properties: { messageExpiryInterval: configRetainExpirySeconds } }
+          : {}),
+      });
+      this.wroteConfiguration = true;
+      if (generation === this.eventGeneration) this.emitVoid('write-config', this, configMessage);
+      return ret;
+    } catch (e) {
+      this.wroteConfiguration = false;
+      this.logger.warn(`Failed to write configuration: ${e}`, this.debugInfo());
+      throw e;
+    }
   }
 
   private attach(runImmediately: boolean) {
