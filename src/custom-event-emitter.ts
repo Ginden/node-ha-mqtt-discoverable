@@ -43,7 +43,10 @@ export class CustomEventEmitter<EventMap extends Record<string, unknown[]>>
     return this.callInternalMethod('off', event, listener);
   }
   removeAllListeners<EventName extends KeyOf<EventMap>>(event?: EventName): this {
-    return this.callInternalMethod('removeAllListeners', event);
+    // Node treats an explicit `undefined` argument as an event name, not as "all events".
+    return event === undefined
+      ? this.callInternalMethod('removeAllListeners')
+      : this.callInternalMethod('removeAllListeners', event);
   }
   setMaxListeners(n: number): this {
     return this.callInternalMethod('setMaxListeners', n);
