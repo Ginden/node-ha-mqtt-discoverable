@@ -40,6 +40,7 @@ export abstract class Discoverable<
 
   private detach?: () => void;
   private removing = false;
+  private clearedRetainedStateTopic?: string;
 
   constructor(
     settings: HaDiscoverableManager,
@@ -167,6 +168,18 @@ export abstract class Discoverable<
       ...config,
       ...topics,
     };
+  }
+
+  /**
+   * Publish a reading to the state topic. Before the first unretained reading, clears a reading
+   * retained under an earlier policy, which a new subscriber would otherwise receive as fresh.
+   */
+  protected async publishReading(state: string | number) {
+    if (!this.retainState && this.clearedRetainedStateTopic !== this.stateTopic) {
+      await this._state_helper('', this.stateTopic, null, true);
+      this.clearedRetainedStateTopic = this.stateTopic;
+    }
+    return this._state_helper(state);
   }
 
   protected async _state_helper(

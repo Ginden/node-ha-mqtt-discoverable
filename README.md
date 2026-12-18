@@ -191,6 +191,12 @@ fan.retainState = false; // feedback is not retained either
 
 Migrating from 1.2: `retain` used to control the retention of feedback for fans, lights and entities with named state channels (cover, climate, valve, lock, siren and others). If you set `retain: false` to stop retaining feedback, replace it with `entity.retainState = false`. If you set `retain: true` to keep feedback, remove it: feedback is retained by default, and `retain: true` makes Home Assistant retain commands.
 
+#### Expiring sensor readings
+
+A `Sensor` or `BinarySensor` with a positive `expireAfter` does not retain its readings, so after a Home Assistant restart the broker cannot replay an old reading as if it were fresh. Home Assistant restores the last state itself while it has not expired. Discovery stays retained, and the next reading makes the sensor available again. Set `sensor.retainState = true` to keep the old behavior.
+
+Migrating from 1.2: earlier versions retained these readings. Before the first unretained reading, each sensor instance clears the retained reading on its state topic once. If a sensor will not publish again soon, clear the old reading yourself, for example with `mosquitto_pub -t 'hmd/sensor/<name>/state' -r -n`.
+
 ### Abbreviated discovery keys
 
 On bandwidth-constrained links, opt in to Home Assistant's [discovery abbreviations](https://www.home-assistant.io/integrations/mqtt/#supported-abbreviations-in-mqtt-discovery-messages) with the fifth `HaDiscoverableMqttSettings` argument:

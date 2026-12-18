@@ -27,9 +27,11 @@ export class BinarySensor extends Discoverable<BinarySensorInfo | SwitchInfo> {
 
   public readonly entity: BinarySensorInfo;
 
+  /** Readings of a binary sensor with a positive `expireAfter` are not retained by default. */
   constructor(entity: BinarySensorInfo, globalSettings: HaDiscoverableManager) {
     super(globalSettings, entity);
     this.entity = entity;
+    this.retainState = !((entity.expireAfter ?? 0) > 0);
   }
 
   /**
@@ -48,6 +50,6 @@ export class BinarySensor extends Discoverable<BinarySensorInfo | SwitchInfo> {
 
   /** Update MQTT sensor state */
   updateState(state: boolean) {
-    return this._state_helper(state ? this.entity.payloadOn : this.entity.payloadOff);
+    return this.publishReading(state ? this.entity.payloadOn : this.entity.payloadOff);
   }
 }
