@@ -33,11 +33,19 @@ export class ValveInfo extends EntityInfo {
   @Validate(z.boolean().optional())
   optimistic?: boolean;
 
-  @Validate(z.string().optional())
-  payloadClose?: string;
+  /**
+   * Command payload to close the valve. Defaults to `CLOSE` when omitted; `null`
+   * disables the close command.
+   */
+  @Validate(z.string().nullable().optional())
+  payloadClose?: string | null;
 
-  @Validate(z.string().optional())
-  payloadOpen?: string;
+  /**
+   * Command payload to open the valve. Defaults to `OPEN` when omitted; `null`
+   * disables the open command.
+   */
+  @Validate(z.string().nullable().optional())
+  payloadOpen?: string | null;
 
   @Validate(z.string().optional())
   payloadStop?: string;
@@ -77,6 +85,10 @@ export class ValveInfo extends EntityInfo {
 
   @Validate(z.string().optional())
   jsonAttributesTopic?: string;
+
+  protected nullableProperties(): ReadonlySet<string> {
+    return new Set(['payloadClose', 'payloadOpen'] satisfies (keyof ValveInfo)[]);
+  }
 
   protected propertyMap() {
     return {

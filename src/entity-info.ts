@@ -124,8 +124,9 @@ export abstract class EntityInfo {
   modelDump(): Record<string, unknown> {
     const ret = {} as Record<string, unknown>;
     const propertyMap = this.propertyMap() as Record<string, string>;
+    const nullableProperties = this.nullableProperties();
     for (const [key, value] of Object.entries(this)) {
-      if (value == null) {
+      if (value === undefined || (value === null && !nullableProperties.has(key))) {
         continue;
       }
       const mappedKey = propertyMap[key];
@@ -141,6 +142,14 @@ export abstract class EntityInfo {
     }
 
     return ret;
+  }
+
+  /**
+   * Properties whose explicit `null` is meaningful to Home Assistant (for instance, disabling a
+   * command) and is therefore serialized instead of being dropped like an omitted value.
+   */
+  protected nullableProperties(): ReadonlySet<string> {
+    return new Set();
   }
 
   /**
